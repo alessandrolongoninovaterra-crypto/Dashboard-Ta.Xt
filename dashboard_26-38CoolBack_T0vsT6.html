@@ -189,7 +189,7 @@
   table.dt .bcell{display:inline-flex; align-items:center; gap:7px;}
   .table-scroll{overflow-x:auto;}
 
-  .samples-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr)); gap:18px;}
+  .samples-grid{display:grid; grid-template-columns:1fr; gap:18px;}
   .samples-grid .card{padding:24px 24px;}
   .samples-grid .card h2{font-size:17px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
   .samples-grid .card h2 .n{color:var(--sub); font-weight:500; font-size:13px;}
@@ -199,7 +199,15 @@
   table.excl th{padding:6px 10px; text-align:left; color:var(--warn-fg);}
   table.excl th:nth-child(4), table.excl td:nth-child(4){text-align:right;}
   table.excl td{padding:8px 10px; border-bottom:1px solid var(--warn-line); color:var(--ink);}
-  table.excl td.reason{color:var(--warn-fg); font-family:'Inter',sans-serif;}
+  table.excl td.reason{color:var(--warn-fg); font-family:'Inter',sans-serif; white-space:normal; min-width:280px;}
+  table.excl td{vertical-align:top;} table.excl td:first-child{white-space:nowrap;}
+  table.excl.flag th:nth-child(4), table.excl.flag td:nth-child(4){text-align:left;}
+  table.excl.flag th:nth-child(5), table.excl.flag td:nth-child(5){text-align:right;}
+  .flag-box{background:var(--soft); border-color:var(--line);}
+  .flag-box h2{color:var(--ink);} .flag-box .sub{color:var(--sub);}
+  .flag-box table.excl thead tr{border-bottom-color:var(--ink);} .flag-box table.excl th{color:var(--ink);}
+  .flag-box table.excl td{border-bottom-color:var(--line);} .flag-box table.excl td.reason{color:var(--body);}
+  table.dt td.flag{background:var(--warn-bg); color:var(--warn-fg); font-weight:700; cursor:help;}
 
   footer{padding:24px 40px 40px; border-top:1px solid var(--line); margin-top:20px; font-size:11.5px; color:var(--sub); font-family:'JetBrains Mono',monospace; max-width:1180px; margin-left:auto; margin-right:auto;}
 
@@ -398,6 +406,18 @@
         </table>
       </div>
     </div>
+
+    <div class="warn-box flag-box">
+      <h2 id="flagTitle">Valori da verificare</h2>
+      <div class="sub">Valori sospetti ma non esclusi: restano nelle medie e sono marcati con ⚑ nelle tabelle delle repliche (passa il mouse per il motivo).
+        Una Springiness &gt; 1 significa che il campione avrebbe recuperato più altezza di quella iniziale, fisicamente improbabile: di solito l'inizio della 2ª compressione è stato rilevato in ritardo. Poiché Chewiness = Gumminess × Springiness, anche la Chewiness di quelle repliche risulta gonfiata.</div>
+      <div class="table-scroll">
+        <table class="excl flag">
+          <thead><tr><th>Batch</th><th>Giorno</th><th>Campione #</th><th>Parametro</th><th>Valore</th><th>Motivo</th></tr></thead>
+          <tbody id="flagTableBody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
 </main>
@@ -410,7 +430,7 @@
    ===================================================================== */
 const PROJECT = {
   code: "26-38CoolBack",
-  sourceFiles: "—",          // es. "CoolBack_T0.xlsx, CoolBack_T6.xlsx"
+  sourceFiles: "20-38_CoolBack_T0.xlsx",   // aggiungere il file T6
   t6Days: 6,                 // distanza in giorni tra T0 e T6
 };
 
@@ -435,16 +455,109 @@ const DEFAULT_REFERENCE = "B1";
    - firstSample = numero della prima replica nel foglio Excel originale (per la numerazione)
    ===================================================================== */
 const DATA = {
-  B1: { firstSample:1, T0:[], T6:[] },
-  B2: { firstSample:1, T0:[], T6:[] },
-  B3: { firstSample:1, T0:[], T6:[] },
-  B4: { firstSample:1, T0:[], T6:[] },
-  B5: { firstSample:1, T0:[], T6:[] },
-  B6: { firstSample:1, T0:[], T6:[] },
+  B1: { firstSample:1,
+    T0:[[715.609,-25.921,1.196,0.761,544.808,651.383,0.473],
+        [853.963,-2.726,1.305,0.746,637.129,831.615,0.465],
+        [668.139,-25.414,0.955,0.755,504.678,481.945,0.476],
+        [823.179,-15.348,1.272,0.773,636.134,808.976,0.485],
+        [623.838,-35.547,0.951,0.767,478.403,454.871,0.492],
+        [721.48,-25.361,0.995,0.779,561.906,559.079,0.502],
+        [932.242,-15.427,0.916,0.758,706.358,647.136,0.48],
+        [864.779,-4.9,1.271,0.738,638.226,811.079,0.445],
+        [696.049,-10.694,0.942,0.785,546.443,514.572,0.51],
+        [975.889,-1.139,1.26,0.726,708.565,892.478,0.429]],
+    T6:[] },
+  B2: { firstSample:11,
+    T0:[[780.321,-10.026,1.191,0.745,581.367,692.379,0.466],
+        [1001.776,-9.694,1.265,0.718,718.902,909.241,0.433],
+        [900.373,-3.868,0.923,0.765,688.473,635.764,0.498],
+        [888.459,-11.544,0.993,0.725,644.233,639.634,0.442],
+        [821.083,-1.689,1.393,0.748,614.559,856.229,0.468],
+        [700.97,-7.067,0.997,0.749,525.033,523.198,0.457],
+        [896.673,-4.307,0.971,0.722,647.48,628.472,0.436],
+        [899.559,-8.049,0.973,0.727,654.215,636.721,0.442],
+        [858.933,-6.832,0.982,0.709,608.996,597.786,0.416],
+        [1180.496,-10.007,0.966,0.705,832.431,803.727,0.429]],
+    T6:[] },
+  B3: { firstSample:21,
+    T0:[[644.101,-18.469,1.214,0.759,488.821,593.238,0.47],
+        [901.433,-41.482,0.937,0.726,654.481,613.497,0.433],
+        [822.858,-19.784,1.228,0.753,619.939,761.54,0.47],
+        [764.091,-18.542,0.976,0.746,569.934,556.517,0.458],
+        [793.308,-5.211,1.207,0.742,588.854,710.543,0.45],
+        [980.094,-23.238,0.995,0.735,720.116,716.329,0.451],
+        [816.877,-39.585,0.938,0.733,598.419,561.39,0.44],
+        [783.886,-4.961,0.997,0.741,580.853,578.849,0.457],
+        [846.871,-18.234,0.946,0.729,617.346,584.063,0.435],
+        [1105.03,-26.937,0.984,0.733,809.847,797.181,0.449]],
+    T6:[] },
+  B4: { firstSample:31,
+    T0:[[817.37,-13.875,0.994,0.756,617.559,613.959,0.467],
+        [801.177,-31.264,0.932,0.718,575.465,536.326,0.423],
+        [962.532,-24.499,1.197,0.739,711.581,851.908,0.456],
+        [833.391,-20.856,0.951,0.748,623.668,593.111,0.462],
+        [1380.689,-7.419,0.956,0.706,974.516,931.958,0.419],
+        [1341.334,-14.575,0.997,0.694,930.742,927.494,0.41],
+        [807.985,-15.235,0.952,0.752,607.365,577.961,0.463],
+        [876.656,-3.5,0.96,0.704,617.123,592.274,0.413],
+        [900.138,-9.541,0.965,0.732,659.255,636.288,0.451]],
+    T6:[] },
+  B5: { firstSample:40,
+    T0:[[385.005,-12.055,0.999,0.75,288.625,288.329,0.405],
+        [326.706,-4.766,0.836,0.759,247.942,207.177,0.411],
+        [334.217,-0.104,1.437,0.756,252.813,363.318,0.43],
+        [374.152,-41.054,0.818,0.713,266.71,218.101,0.381],
+        null,
+        [231.975,-2.275,0.993,0.716,166.162,165.018,0.363],
+        [365.716,-4.874,0.89,0.748,273.374,243.314,0.419],
+        [227.498,-0.142,0.981,0.752,171.188,168.02,0.435],
+        null,
+        null,
+        null],
+    T6:[] },
+  B6: { firstSample:48,
+    T0:[[534.644,-31.64,0.992,0.793,423.743,420.54,0.499],
+        [488.481,-3.471,0.996,0.798,389.6,387.866,0.473],
+        [420.599,-52.637,0.943,0.793,333.675,314.726,0.484],
+        [543.068,-10.9,0.995,0.787,427.421,425.195,0.473],
+        [504.317,-18.584,0.966,0.757,382.018,369.085,0.451],
+        [414.346,-3.139,1.029,0.784,324.949,334.421,0.452],
+        [530.969,-11.446,0.999,0.782,415.439,415.028,0.487],
+        [703.054,-18.316,0.999,0.765,537.835,537.288,0.481],
+        null,
+        [419.378,-22.768,0.961,0.768,322.148,309.648,0.453]],
+    T6:[] },
 };
 
-// Repliche escluse: { batch:"B1", day:"T0", num:7, force1:1010.7, reason:"..." }
-const EXCLUDED = [];
+// Repliche escluse (fuori dai calcoli): { batch:"B1", day:"T0", num:7, force1:1010.7, reason:"..." }
+const EXCLUDED = [
+  { batch:"B5", day:"T0", num:44, force1:223.922, reason:"Cohesiveness 0,478 contro una media di batch ~0,74 (z = −2,4): area della 2ª compressione (Area-FT 4:6 = 864) anomala rispetto alla 1ª, Adhesiveness non calcolata — curva di compressione anomala, campione probabilmente rotto o spostato tra i due cicli." },
+  { batch:"B6", day:"T0", num:56, force1:428.529, reason:"Area-FT 2:3 fuori scala (2.989 contro ~1.000 del batch), Area-FT 4:6 e Time-diff. 4:5 mancanti, Springiness/Cohesiveness/Gumminess/Chewiness non calcolati, Resilience anomala (1,641) — curva di compressione incompleta." },
+  { batch:"B5", day:"T0", num:"—", force1:null, reason:"Campione anomalo — campione mancante, non presente nel file di acquisizione." },
+  { batch:"B5", day:"T0", num:"—", force1:null, reason:"Campione anomalo — campione mancante, non presente nel file di acquisizione." },
+  { batch:"B5", day:"T0", num:"—", force1:null, reason:"Campione anomalo — campione mancante, non presente nel file di acquisizione." },
+];
+
+// Valori da verificare (restano nei calcoli, evidenziati nelle tabelle): { batch, day, num, param, value, reason }
+const SPRING_NOTE = "Springiness > 1 (Time-diff. 4:5 ≥ 11,5 s contro ~9,5–10 s) — probabile errore di rilevamento del 2° ciclo; gonfia anche la Chewiness.";
+const FLAGGED = [
+  { batch:"B1", day:"T0", num:1,  param:"Springiness", value:1.196, reason:SPRING_NOTE },
+  { batch:"B1", day:"T0", num:2,  param:"Springiness", value:1.305, reason:SPRING_NOTE },
+  { batch:"B1", day:"T0", num:4,  param:"Springiness", value:1.272, reason:SPRING_NOTE },
+  { batch:"B1", day:"T0", num:8,  param:"Springiness", value:1.271, reason:SPRING_NOTE },
+  { batch:"B1", day:"T0", num:10, param:"Springiness", value:1.26,  reason:SPRING_NOTE },
+  { batch:"B2", day:"T0", num:11, param:"Springiness", value:1.191, reason:SPRING_NOTE },
+  { batch:"B2", day:"T0", num:12, param:"Springiness", value:1.265, reason:SPRING_NOTE },
+  { batch:"B2", day:"T0", num:15, param:"Springiness", value:1.393, reason:SPRING_NOTE },
+  { batch:"B3", day:"T0", num:21, param:"Springiness", value:1.214, reason:SPRING_NOTE },
+  { batch:"B3", day:"T0", num:23, param:"Springiness", value:1.228, reason:SPRING_NOTE },
+  { batch:"B3", day:"T0", num:25, param:"Springiness", value:1.207, reason:SPRING_NOTE },
+  { batch:"B4", day:"T0", num:33, param:"Springiness", value:1.197, reason:SPRING_NOTE },
+  { batch:"B5", day:"T0", num:42, param:"Springiness", value:1.437, reason:SPRING_NOTE },
+  { batch:"B2", day:"T0", num:20, param:"Hardness", value:1180.496, reason:"Hardness fuori dall'intervallo interquartile del batch (z = +2,2 rispetto a una media di 893 g) — campione più duro, da verificare." },
+  { batch:"B4", day:"T0", num:35, param:"Hardness", value:1380.689, reason:"Insieme alla #36, ~60% più duro delle altre 7 repliche del batch (807–963 g): porta il CV% di Hardness del Batch 4 al 23,6% — verificare campionamento/posizione nel prodotto." },
+  { batch:"B4", day:"T0", num:36, param:"Hardness", value:1341.334, reason:"Vedi #35 — seconda replica molto più dura del resto del batch." },
+];
 
 /* ===================================================================== */
 
@@ -603,6 +716,12 @@ function renderHeroAndProof(){
     txtEl.innerHTML = `<b>${leastHard.b.name}</b> è il batch che si indurisce meno da T0 a T6: Hardness da
       <b>${fmt(avg(leastHard.b.id,'T0','Hardness'),0)} g</b> a <b>${fmt(avg(leastHard.b.id,'T6','Hardness'),0)} g</b>` +
       (worst && worst.b.id!==leastHard.b.id ? ` — contro il ${fmtPct(worst.v,0)} di <b>${worst.b.name}</b>, il batch che invecchia peggio.` : '.');
+  } else if(hasDay('T0')){
+    const soft = best(id=>avg(id,'T0','Hardness'),'min'), hard = best(id=>avg(id,'T0','Hardness'),'max');
+    const gap = pct(hard.v, soft.v);
+    numEl.innerHTML = `<span class="sign">−</span>${fmt(Math.abs(gap),0)}%`;
+    txtEl.innerHTML = `Già a <b>T0</b> la durezza varia molto tra i batch: <b>${soft.b.name}</b> (${fmt(soft.v,0)} g) è il più morbido,
+      <b>${hard.b.name}</b> (${fmt(hard.v,0)} g) il più duro. Il confronto sull'invecchiamento comparirà con i dati di <b>T6</b>.`;
   } else {
     numEl.textContent = '—';
     txtEl.innerHTML = `Il dato chiave comparirà qui: il <b>batch che si indurisce meno</b> tra T0 e T6 (Δ% di Hardness), confrontato con quello che invecchia peggio.`;
@@ -650,6 +769,17 @@ function renderAgingLine(){
 function renderAgingInsight(){
   const el = document.getElementById('agingInsightText');
   const list = batchesWith(id=>delta(id,'Hardness')).map(b=>({b, d:delta(b.id,'Hardness'), h6:avg(b.id,'T6','Hardness')}));
+  if(!list.length && hasDay('T0')){
+    const h = batchesWith(id=>avg(id,'T0','Hardness')).map(b=>({b, v:avg(b.id,'T0','Hardness'), cv:stat(b.id,'T0','Hardness').cv})).sort((x,y)=>x.v-y.v);
+    const lo = h[0], hi = h[h.length-1];
+    const noisy = h.filter(x=>x.cv>20);
+    el.innerHTML = `A <b>T0</b> i batch si dividono in due gruppi: <b>${h.filter(x=>x.v<600).map(x=>x.b.name).join(' e ')||'—'}</b> sotto i 600 g,
+      gli altri tra ${fmt(Math.min(...h.filter(x=>x.v>=600).map(x=>x.v)),0)} e ${fmt(hi.v,0)} g. Il più morbido (<b>${lo.b.name}</b>, ${fmt(lo.v,0)} g) è
+      ${fmt(hi.v/lo.v,1)} volte meno duro del più duro (<b>${hi.b.name}</b>).` +
+      (noisy.length ? ` Attenzione alla variabilità: ${noisy.map(x=>`<b>${x.b.name}</b> (CV ${fmt(x.cv,1)}%)`).join(', ')} hanno repliche molto disomogenee — vedi "Campioni &amp; anomalie".` : '') +
+      ` La classifica sull'invecchiamento comparirà con i dati di <b>T6</b>.`;
+    return;
+  }
   if(!list.length){
     el.innerHTML = `Questa sezione genera automaticamente una lettura d'insieme non appena saranno inseriti i dati di T0 e T6:
       la <b>classifica dei batch per indurimento</b> (Δ% di Hardness), la distanza tra il batch migliore e il peggiore, e il confronto con la
@@ -674,6 +804,15 @@ function renderAgingInsight(){
 function renderAgingSummary(){
   document.getElementById('agingCounts').textContent =
     BATCHES.map(b=>`${b.name.replace('Batch ','B')}: n=${validN(b.id,'T0')}/${validN(b.id,'T6')}`).join(' · ') + '  (T0/T6)';
+  if(!hasDay('T6') && hasDay('T0')){
+    const lst = BATCHES.filter(b=>avg(b.id,'T0','Hardness')!=null).map(b=>({b, h:avg(b.id,'T0','Hardness'), r:avg(b.id,'T0','Resilience')})).sort((x,y)=>x.h-y.h);
+    document.getElementById('agingSummaryText').innerHTML =
+      `Situazione di partenza a <b>T0</b>, dal batch più morbido al più duro (Hardness media): ` +
+      lst.map(x=>`<b>${x.b.name}</b> ${fmt(x.h,0)} g`).join(' · ') +
+      `. Resilience a T0: ` + lst.map(x=>`${x.b.name.replace('Batch ','B')} ${fmt(x.r,3)}`).join(' · ') +
+      `. Con i dati di <b>T6</b> questa sezione mostrerà di quanto si è indurito ciascun batch.`;
+    return;
+  }
   const parts = BATCHES.map((b,i)=>{
     const h0=avg(b.id,'T0','Hardness'), h6=avg(b.id,'T6','Hardness');
     if(h0==null && h6==null) return null;
@@ -938,7 +1077,15 @@ function renderSamples(){
   BATCHES.forEach((b,i)=>DAYS.forEach(day=>{
     const r = rows(b.id,day), start = (DATA[b.id] && DATA[b.id].firstSample) || 1;
     const body = r.length
-      ? r.map((x,k)=> x===null ? '' : `<tr><td>${start+k}</td><td>${fmt(x[0],0)}</td><td>${fmt(x[1],3)}</td><td>${fmt(x[2],3)}</td><td>${fmt(x[3],3)}</td><td>${fmt(x[4],0)}</td><td>${fmt(x[5],0)}</td><td>${fmt(x[6],3)}</td></tr>`).join('')
+      ? r.map((x,k)=>{
+          if(x===null) return '';
+          const num = start+k, dd=[0,3,3,3,0,0,3];
+          const cells = x.map((v,ci)=>{
+            const fl = FLAGGED.find(f=>f.batch===b.id && f.day===day && f.num===num && f.param===PARAMS[ci]);
+            return fl ? `<td class="flag" title="${fl.reason.replace(/"/g,'&quot;')}">${fmt(v,dd[ci])} ⚑</td>` : `<td>${fmt(v,dd[ci])}</td>`;
+          }).join('');
+          return `<tr><td>${num}</td>${cells}</tr>`;
+        }).join('')
       : `<tr><td colspan="8" style="text-align:center; color:var(--sub); font-weight:400; padding:18px;">Nessuna replica inserita</td></tr>`;
     const card = document.createElement('div');
     card.className = 'card table-scroll';
@@ -950,8 +1097,13 @@ function renderSamples(){
   document.getElementById('exclTitle').textContent = EXCLUDED.length
     ? `${EXCLUDED.length} campion${EXCLUDED.length===1?'e escluso':'i esclusi'} da questa dashboard` : 'Campioni esclusi';
   document.getElementById('exclTableBody').innerHTML = EXCLUDED.length
-    ? EXCLUDED.map(e=>{ const i=bIndex(e.batch); return `<tr><td style="font-weight:700;"><span class="bcell" style="display:inline-flex; align-items:center; gap:7px;">${i>=0?swatch(i):''}${bName(e.batch)}</span></td><td>${e.day}</td><td>#${e.num}</td><td>${fmt(e.force1,1)}</td><td class="reason">${e.reason}</td></tr>`; }).join('')
+    ? EXCLUDED.map(e=>{ const i=bIndex(e.batch); return `<tr><td style="font-weight:700;"><span class="bcell" style="display:inline-flex; align-items:center; gap:7px;">${i>=0?swatch(i):''}${bName(e.batch)}</span></td><td>${e.day}</td><td>${typeof e.num==='number'?'#'+e.num:e.num}</td><td>${fmt(e.force1,1)}</td><td class="reason">${e.reason}</td></tr>`; }).join('')
     : `<tr><td colspan="5" style="color:var(--warn-fg2);">Nessun campione escluso finora.</td></tr>`;
+  document.getElementById('flagTitle').textContent = FLAGGED.length
+    ? `${FLAGGED.length} valor${FLAGGED.length===1?'e':'i'} da verificare (inclus${FLAGGED.length===1?'o':'i'} nei calcoli)` : 'Valori da verificare';
+  document.getElementById('flagTableBody').innerHTML = FLAGGED.length
+    ? FLAGGED.map(e=>{ const i=bIndex(e.batch); return `<tr><td style="font-weight:700;"><span class="bcell" style="display:inline-flex; align-items:center; gap:7px;">${i>=0?swatch(i):''}${bName(e.batch)}</span></td><td>${e.day}</td><td>#${e.num}</td><td>${e.param}</td><td>${fmt(e.value, DEC[e.param])}</td><td class="reason">${e.reason}</td></tr>`; }).join('')
+    : `<tr><td colspan="6" style="color:var(--warn-fg2);">Nessun valore segnalato.</td></tr>`;
 }
 
 /* ================= RENDER ALL ================= */
