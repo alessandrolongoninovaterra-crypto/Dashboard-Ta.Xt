@@ -207,6 +207,17 @@
   .flag-box h2{color:var(--ink);} .flag-box .sub{color:var(--sub);}
   .flag-box table.excl thead tr{border-bottom-color:var(--ink);} .flag-box table.excl th{color:var(--ink);}
   .flag-box table.excl td{border-bottom-color:var(--line);} .flag-box table.excl td.reason{color:var(--body);}
+  table.dt sup.lt{font-size:10.5px; font-weight:700; color:var(--accent); margin-left:3px; letter-spacing:0.04em;}
+  table.dt td.ns{color:var(--sub);}
+  table.dt.pair td{text-align:center; line-height:1.35;}
+  table.dt.pair th{text-align:center;}
+  table.dt.pair td.sig{background:var(--formula); font-weight:700;}
+  table.dt.pair td.diag{color:var(--line);}
+  table.dt.pair .stars{font-size:11px; color:var(--accent);}
+  .sigchip{font-family:'JetBrains Mono',monospace; color:var(--accent); font-weight:700;}
+  .verdict{display:inline-block; padding:2px 8px; border-radius:100px; font-size:10.5px; font-weight:700;}
+  .verdict.yes{background:var(--pill-bg); color:var(--pill-fg);}
+  .verdict.no{background:var(--track); color:var(--sub);}
   table.dt td.flag{background:var(--warn-bg); color:var(--warn-fg); font-weight:700; cursor:help;}
 
   footer{padding:24px 40px 40px; border-top:1px solid var(--line); margin-top:20px; font-size:11.5px; color:var(--sub); font-family:'JetBrains Mono',monospace; max-width:1180px; margin-left:auto; margin-right:auto;}
@@ -230,8 +241,8 @@
     <div class="name">CoolBack <span>Texture Report · 26-38</span></div>
   </div>
   <nav class="tabs" id="tabNav">
-    <button data-tab="aging" class="active">Invecchiamento T0→T6</button>
-    <button data-tab="compare">Confronto Batch</button>
+    <button data-tab="compare" class="active">Confronto Batch</button>
+    <button data-tab="aging">Invecchiamento T0→T6</button>
     <button data-tab="profile">Profilo texture</button>
     <button data-tab="samples">Campioni &amp; anomalie</button>
   </nav>
@@ -251,7 +262,7 @@
   <div id="emptyBanner" class="empty-banner" style="display:none; margin-bottom:24px;"></div>
 
   <!-- ============ PAGE: AGING (T0 → T6) ============ -->
-  <div class="page active" id="page-aging">
+  <div class="page" id="page-aging">
 
     <div class="hero-stat">
       <div class="num" id="heroStatNum">—</div>
@@ -302,7 +313,7 @@
 
     <div class="card table-scroll">
       <h2 style="margin-bottom:6px;">Matrice Δ% T0 → T6 (medie)</h2>
-      <div class="sub">Variazione percentuale della media da T0 a T6, per ogni parametro e batch</div>
+      <div class="sub">Variazione percentuale della media da T0 a T6, per ogni parametro e batch · sotto: significatività T0 vs T6 (t di Welch; *** p&lt;0,001 · ** p&lt;0,01 · * p&lt;0,05 · n.s.)</div>
       <table class="dt">
         <thead id="agingMatrixHead"></thead>
         <tbody id="agingMatrixBody"></tbody>
@@ -319,7 +330,7 @@
           <th class="l">Batch</th>
           <th>n T0</th><th>Media T0</th><th>SD T0</th><th>CV% T0</th>
           <th>n T6</th><th>Media T6</th><th>SD T6</th><th>CV% T6</th>
-          <th>Δ assoluto</th><th>Δ% T0→T6</th>
+          <th>Δ assoluto</th><th>Δ% T0→T6</th><th>p (T0 vs T6)</th>
         </tr></thead>
         <tbody id="agingStatsTableBody"></tbody>
       </table>
@@ -327,10 +338,13 @@
   </div>
 
   <!-- ============ PAGE: COMPARE ============ -->
-  <div class="page" id="page-compare">
-    <div class="card">
-      <div class="flex-between" style="margin-bottom:4px;">
-        <h2 style="margin:0;">Confronto tra i 6 batch</h2>
+  <div class="page active" id="page-compare">
+    <div class="card" style="padding:20px 28px;">
+      <div class="flex-between" style="margin-bottom:0;">
+        <div>
+          <h2 style="margin:0;">Confronto tra i 6 batch</h2>
+          <div class="sub" style="margin:2px 0 0;">Tutte le sezioni di questa scheda si riferiscono al giorno selezionato</div>
+        </div>
         <div class="controls">
           <label for="compareDay">Giorno</label>
           <select class="param-select" id="compareDay"><option value="T0">T0</option><option value="T6">T6</option></select>
@@ -338,7 +352,76 @@
           <select class="param-select" id="refBatch"></select>
         </div>
       </div>
-      <p class="sub" id="compareSub">Hardness, Gumminess e Chewiness medie nel giorno selezionato. Il batch di riferimento è la base per i gap%.</p>
+    </div>
+
+    <div class="hero-stat">
+      <div class="num" id="cmpHeroNum">—</div>
+      <div class="txt">
+        <div class="tag" id="cmpHeroTag">Il dato chiave</div>
+        <div class="lead" id="cmpHeroText"></div>
+      </div>
+    </div>
+
+    <div class="section-divider"><div class="n">1</div><div class="t">Differenze significative tra batch</div><div class="line"></div></div>
+    <div class="card table-scroll">
+      <h2 style="margin-bottom:6px;" id="sigTitle">Medie e gruppi statistici</h2>
+      <div class="sub">Media ± SD per batch. <b style="color:var(--ink)">Batch con almeno una lettera in comune non sono significativamente diversi</b> (α = 0,05); "a" = media più alta.</div>
+      <table class="dt">
+        <thead id="sigTableHead"></thead>
+        <tbody id="sigTableBody"></tbody>
+      </table>
+      <div class="note-box" style="margin-top:16px;">
+        <b>Metodo:</b> ANOVA a una via per verificare se esiste almeno una differenza tra i batch; confronti a coppie con
+        <b>t-test di Welch</b> (non assume varianze uguali — il CV varia molto tra batch) e correzione di <b>Holm</b> per i 15 confronti
+        multipli. Le lettere sono assegnate con l'algoritmo <i>insert-absorb</i> di Piepho a partire dai p-value corretti.
+        Le repliche escluse (scheda "Campioni &amp; anomalie") non entrano nei test; i valori "da verificare" sì.
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="eyebrow">Lettura d'insieme</div>
+      <p id="cmpInsightText"></p>
+    </div>
+
+    <div class="section-divider"><div class="n">2</div><div class="t">Confronto a coppie</div><div class="line"></div></div>
+    <div class="card table-scroll">
+      <div class="flex-between">
+        <div>
+          <h2 style="margin:0;" id="pairTitle">Matrice dei confronti a coppie</h2>
+          <div class="sub" style="margin:2px 0 0;">Ogni cella: differenza % della <b style="color:var(--ink)">riga</b> rispetto alla <b style="color:var(--ink)">colonna</b> e significatività (Welch + Holm)</div>
+        </div>
+        <select class="param-select" id="pairParam" aria-label="Parametro matrice"></select>
+      </div>
+      <table class="dt pair">
+        <thead id="pairHead"></thead>
+        <tbody id="pairBody"></tbody>
+      </table>
+      <div class="legend-row" style="color:var(--sub); font-size:11.5px;">
+        <span><span class="sigchip">***</span> p &lt; 0,001</span><span><span class="sigchip">**</span> p &lt; 0,01</span><span><span class="sigchip">*</span> p &lt; 0,05</span><span>n.s. = non significativo</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between">
+        <div>
+          <h2 style="margin:0;">Distribuzione delle repliche per batch</h2>
+          <div class="sub" style="margin:2px 0 0;">Ogni punto è una replica; il trattino nero è la media. Batch con nuvole sovrapposte difficilmente differiscono.</div>
+        </div>
+        <div class="controls">
+          <select class="param-select" id="paramSelect" aria-label="Parametro"></select>
+          <select class="param-select" id="scatterDay" aria-label="Giorno">
+            <option value="sel">Giorno selezionato</option><option value="both">T0 + T6</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-box chart-mid"><canvas id="scatterChart"></canvas></div>
+      <div class="legend-row" id="scatterLegend"></div>
+    </div>
+
+    <div class="section-divider"><div class="n">3</div><div class="t">Indicatori e dettaglio</div><div class="line"></div></div>
+    <div class="card">
+      <h2 style="margin:0 0 4px;">Hardness, Gumminess e Chewiness</h2>
+      <p class="sub" id="compareSub">Medie nel giorno selezionato.</p>
       <div class="chart-box chart-tall"><canvas id="barChart"></canvas></div>
     </div>
 
@@ -352,19 +435,6 @@
       <div id="deepDiveContainer" style="display:flex; flex-direction:column; gap:20px;"></div>
     </div>
 
-    <div class="card">
-      <div class="flex-between">
-        <h2 style="margin:0;">Dispersione per replica</h2>
-        <div class="controls">
-          <select class="param-select" id="paramSelect" aria-label="Parametro"></select>
-          <select class="param-select" id="scatterDay" aria-label="Giorno">
-            <option value="both">T0 + T6</option><option value="T0">Solo T0</option><option value="T6">Solo T6</option>
-          </select>
-        </div>
-      </div>
-      <div class="chart-box chart-mid"><canvas id="scatterChart"></canvas></div>
-      <div class="legend-row" id="scatterLegend"></div>
-    </div>
 
     <div class="card table-scroll">
       <h2 style="margin-bottom:6px;" id="statsTableTitle">Tabella statistica completa</h2>
@@ -615,6 +685,88 @@ function deltaColor(param, d){
   return (d>0) === higherIsWorse ? C.up : C.down;
 }
 
+/* ================= STATISTICA ================= */
+const ALPHA = 0.05;
+function lgamma(x){
+  const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5) return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*x))) - lgamma(1-x);
+  x-=1; let a=c[0]; const t=x+7.5; for(let i=1;i<9;i++) a+=c[i]/(x+i);
+  return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);
+}
+function betacf(a,b,x){
+  const FP=1e-300; let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap; if(Math.abs(d)<FP)d=FP; d=1/d; let h=d;
+  for(let m=1;m<=500;m++){ const m2=2*m;
+    let aa=m*(b-m)*x/((qam+m2)*(a+m2)); d=1+aa*d; if(Math.abs(d)<FP)d=FP; c=1+aa/c; if(Math.abs(c)<FP)c=FP; d=1/d; h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2)); d=1+aa*d; if(Math.abs(d)<FP)d=FP; c=1+aa/c; if(Math.abs(c)<FP)c=FP; d=1/d;
+    const del=d*c; h*=del; if(Math.abs(del-1)<3e-15) break; }
+  return h;
+}
+function ibeta(x,a,b){ // beta incompleta regolarizzata I_x(a,b)
+  if(x<=0) return 0; if(x>=1) return 1;
+  const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2) ? bt*betacf(a,b,x)/a : 1-bt*betacf(b,a,1-x)/b;
+}
+function pT2(t,df){ return ibeta(df/(df+t*t), df/2, 0.5); }      // t di Student, bilaterale
+function pFup(F,d1,d2){ return ibeta(d2/(d2+d1*F), d2/2, d1/2); } // F, coda superiore
+function welch(a,b){
+  if(a.length<2 || b.length<2) return null;
+  const va=sdv(a)**2/a.length, vb=sdv(b)**2/b.length, se2=va+vb;
+  if(!(se2>0)) return null;
+  const t=(mean(a)-mean(b))/Math.sqrt(se2);
+  const df=se2*se2/(va*va/(a.length-1)+vb*vb/(b.length-1));
+  return { t, df, p:pT2(Math.abs(t),df) };
+}
+function anova1(groups){
+  groups = groups.filter(g=>g.length>=2);
+  const k=groups.length; if(k<2) return null;
+  const all=groups.flat(), N=all.length, gm=mean(all);
+  const ssb=groups.reduce((s,g)=>s+g.length*(mean(g)-gm)**2,0);
+  const ssw=groups.reduce((s,g)=>{ const m=mean(g); return s+g.reduce((t,v)=>t+(v-m)**2,0); },0);
+  const d1=k-1, d2=N-k; if(!(ssw>0)) return null;
+  const F=(ssb/d1)/(ssw/d2);
+  return { F, d1, d2, p:pFup(F,d1,d2) };
+}
+function holm(ps){
+  const ord=ps.map((p,i)=>[p,i]).filter(x=>x[0]!=null).sort((a,b)=>a[0]-b[0]);
+  const m=ord.length, adj=ps.map(()=>null); let prev=0;
+  ord.forEach(([p,i],r)=>{ const v=Math.min(1,Math.max(prev,(m-r)*p)); adj[i]=v; prev=v; });
+  return adj;
+}
+function stars(p){ return p==null ? '' : p<0.001 ? '***' : p<0.01 ? '**' : p<0.05 ? '*' : 'n.s.'; }
+function fmtP(p){ return p==null ? '—' : p<0.001 ? '< 0,001' : fmt(p,3); }
+const _cmpCache = {};
+function compareBatches(day, param){
+  const key=day+'|'+param; if(_cmpCache[key]) return _cmpCache[key];
+  const idx=PARAMS.indexOf(param);
+  const G=BATCHES.map(b=>({ id:b.id, v:colVals(rows(b.id,day),idx) })).filter(g=>g.v.length>=2);
+  const means={}; G.forEach(g=>means[g.id]=mean(g.v));
+  const an=anova1(G.map(g=>g.v));
+  const pairs=[];
+  for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const w=welch(G[i].v,G[j].v); pairs.push({ a:G[i].id, b:G[j].id, w, p:w?w.p:null }); }
+  holm(pairs.map(p=>p.p)).forEach((v,k)=>pairs[k].padj=v);
+  // lettere (Piepho, insert-absorb)
+  const sub=(x,y)=>[...x].every(e=>y.has(e));
+  let sets=[new Set(G.map(g=>g.id))];
+  pairs.filter(p=>p.padj!=null && p.padj<ALPHA).forEach(p=>{
+    let next=[];
+    sets.forEach(S=>{ if(S.has(p.a)&&S.has(p.b)){ const s1=new Set(S); s1.delete(p.a); const s2=new Set(S); s2.delete(p.b); next.push(s1,s2); } else next.push(S); });
+    next=next.filter(S=>S.size>0);
+    sets=next.filter((S,i)=>!next.some((T,j)=>j!==i && sub(S,T) && (!sub(T,S) || j<i)));
+  });
+  const smean=S=>Math.max(...[...S].map(id=>means[id]));
+  sets.sort((x,y)=>smean(y)-smean(x));
+  const letters={}; G.forEach(g=>letters[g.id]='');
+  sets.forEach((S,k)=>S.forEach(id=>letters[id]+=String.fromCharCode(97+k)));
+  const res={ day, param, groups:G, means, anova:an, pairs, letters, sets: sets.map(S=>[...S].sort((a,b)=>means[b]-means[a])),
+    pair(a,b){ return pairs.find(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a)) || null; } };
+  _cmpCache[key]=res; return res;
+}
+function agingTest(bid, param){
+  const idx=PARAMS.indexOf(param);
+  return welch(colVals(rows(bid,'T0'),idx), colVals(rows(bid,'T6'),idx));
+}
+function shortName(id){ return bName(id).replace('Batch ','B'); }
+
 /* ================= CHART MGMT ================= */
 const charts = {};
 let chartQueue = [];
@@ -679,12 +831,14 @@ const paramOpts = PARAMS.map(p=>({v:p, t:LABELS[p]+' ('+p+')'}));
 fillSelect('agingParamSelect', paramOpts, 'Hardness');
 fillSelect('agingTableParam', paramOpts, 'Hardness');
 fillSelect('paramSelect', paramOpts, 'Hardness');
+fillSelect('pairParam', paramOpts, 'Hardness');
 fillSelect('refBatch', BATCHES.map(b=>({v:b.id, t:b.name})), DEFAULT_REFERENCE);
 
 document.getElementById('agingParamSelect').addEventListener('change', renderAgingLine);
 document.getElementById('agingTableParam').addEventListener('change', renderAgingTable);
 document.getElementById('paramSelect').addEventListener('change', renderScatter);
 document.getElementById('scatterDay').addEventListener('change', renderScatter);
+document.getElementById('pairParam').addEventListener('change', renderPairMatrix);
 document.getElementById('compareDay').addEventListener('change', renderCompare);
 document.getElementById('refBatch').addEventListener('change', renderCompare);
 document.getElementById('profileDaySelect').addEventListener('change', renderProfile);
@@ -874,7 +1028,7 @@ function renderAgingMatrix(){
     `<tr><th class="l">Parametro</th><th class="l">Unità</th>${BATCHES.map((b,i)=>`<th><span class="bcell">${swatch(i)}${b.name}</span></th>`).join('')}</tr>`;
   document.getElementById('agingMatrixBody').innerHTML = PARAMS.map(p=>`<tr>
     <td>${LABELS[p]}</td><td class="l muted">${UNITS[p]||'–'}</td>
-    ${BATCHES.map(b=>{ const d=delta(b.id,p); return `<td style="font-weight:700; color:${deltaColor(p,d)};">${fmtPct(d,1)}</td>`; }).join('')}
+    ${BATCHES.map(b=>{ const d=delta(b.id,p), w=agingTest(b.id,p); return `<td style="font-weight:700; color:${deltaColor(p,d)};" title="${w?'t di Welch, p = '+fmtP(w.p):''}">${fmtPct(d,1)}${w?`<br><span class="stars" style="font-size:10.5px; color:${w.p<ALPHA?'var(--accent)':'var(--sub)'};">${stars(w.p)}</span>`:''}</td>`; }).join('')}
   </tr>`).join('');
 }
 
@@ -889,6 +1043,7 @@ function renderAgingTable(){
       <td class="muted">${s6.n||'—'}</td><td>${fmt(s6.mean,d)}</td><td class="muted">${fmt(s6.sd,d)}</td><td class="muted">${fmt(s6.cv,1)}</td>
       <td>${da==null?'—':(da>0?'+':'')+fmt(da,d)}</td>
       <td style="font-weight:700; color:${deltaColor(p,dp)};">${fmtPct(dp,1)}</td>
+      <td>${(()=>{ const w=agingTest(b.id,p); return w ? `${fmtP(w.p)} <span class="stars" style="color:${w.p<ALPHA?'var(--accent)':'var(--sub)'};">${stars(w.p)}</span>` : '—'; })()}</td>
     </tr>`;
   }).join('');
 }
@@ -913,8 +1068,13 @@ function renderCompare(){
   const day = document.getElementById('compareDay').value;
   const ref = document.getElementById('refBatch').value;
   document.getElementById('compareSub').textContent =
-    `Hardness, Gumminess e Chewiness medie a ${day}. I gap% sono calcolati rispetto a ${bName(ref)}.`;
+    `Medie a ${day}. Nel tooltip il gap% rispetto a ${bName(ref)}.`;
   document.getElementById('kpiEyebrow').textContent = `I 3 indicatori chiave — ${day}, gap vs ${bName(ref)}`;
+
+  renderCmpHero(day);
+  renderSigTable(day);
+  renderCmpInsight(day);
+  renderPairMatrix();
 
   const barParams = ["Hardness","Gumminess","Chewiness"];
   setEmpty('barChart', !hasDay(day), `Nessun dato per ${day} — inserisci le repliche nel blocco DATA`);
@@ -1011,33 +1171,105 @@ function renderCompare(){
   renderScatter();
 }
 
+function renderCmpHero(day){
+  const num=document.getElementById('cmpHeroNum'), txt=document.getElementById('cmpHeroText');
+  document.getElementById('cmpHeroTag').textContent = `Il dato chiave · ${day}`;
+  const c = compareBatches(day,'Hardness');
+  if(c.groups.length<2){ num.textContent='—'; txt.innerHTML=`Nessun dato per <b>${day}</b>: qui comparirà il batch più morbido e quanto si distacca dal più duro, con la significatività statistica.`; return; }
+  const ids=c.groups.map(g=>g.id).sort((a,b)=>c.means[a]-c.means[b]);
+  const soft=ids[0], hard=ids[ids.length-1], pr=c.pair(soft,hard), g=pct(c.means[hard],c.means[soft]);
+  const nSig = PARAMS.filter(p=>{ const a=compareBatches(day,p).anova; return a && a.p<ALPHA; }).length;
+  const nTot = PARAMS.filter(p=>compareBatches(day,p).anova).length;
+  num.innerHTML = `<span class="sign">−</span>${fmt(Math.abs(g),0)}%`;
+  txt.innerHTML = `<b>${bName(soft)}</b> è il batch più morbido a ${day}: Hardness <b>${fmt(c.means[soft],0)} g</b> contro
+    <b>${fmt(c.means[hard],0)} g</b> di <b>${bName(hard)}</b>, il più duro (${pr && pr.padj<ALPHA ? `differenza significativa, p<sub>Holm</sub> ${fmtP(pr.padj)}` : 'differenza non significativa'}).
+    Tra i batch differiscono in modo significativo <b>${nSig} parametri su ${nTot}</b>.`;
+}
+
+function renderSigTable(day){
+  document.getElementById('sigTitle').textContent = `Medie e gruppi statistici — ${day}`;
+  document.getElementById('sigTableHead').innerHTML = `<tr><th class="l">Parametro</th>${BATCHES.map((b,i)=>`<th><span class="bcell">${swatch(i)}${b.name}</span></th>`).join('')}<th>F (ANOVA)</th><th>p</th><th>Differenze?</th></tr>`;
+  document.getElementById('sigTableBody').innerHTML = PARAMS.map(p=>{
+    const c=compareBatches(day,p), d=DEC[p], an=c.anova, sig = an && an.p<ALPHA;
+    return `<tr><td>${LABELS[p]}<div class="muted" style="font-weight:400; font-size:11px;">${p}${UNITS[p]?' · '+UNITS[p]:''}</div></td>${BATCHES.map(b=>{
+      const st=stat(b.id,day,p);
+      if(st.mean==null) return `<td class="muted">—</td>`;
+      return `<td>${fmt(st.mean,d)}${sig && c.letters[b.id] ? `<sup class="lt">${c.letters[b.id]}</sup>` : ''}<br><span class="muted">± ${fmt(st.sd,d)}</span></td>`;
+    }).join('')}
+      <td>${an?fmt(an.F,2):'—'}</td><td style="font-weight:700;">${an?fmtP(an.p):'—'}</td>
+      <td>${an ? `<span class="verdict ${sig?'yes':'no'}">${sig?'Sì':'No'}</span>` : '—'}</td></tr>`;
+  }).join('');
+}
+
+function renderCmpInsight(day){
+  const el=document.getElementById('cmpInsightText');
+  const res=PARAMS.map(p=>({p, c:compareBatches(day,p)})).filter(x=>x.c.anova);
+  if(!res.length){ el.innerHTML=`Con i dati di <b>${day}</b> questa sezione descriverà quali parametri distinguono i batch e quali gruppi di batch sono statisticamente equivalenti.`; return; }
+  const sig=res.filter(x=>x.c.anova.p<ALPHA), ns=res.filter(x=>x.c.anova.p>=ALPHA);
+  const groupsTxt = c => c.sets.length<=1 ? 'nessuna separazione a coppie dopo la correzione'
+    : c.sets.map((S,k)=>`<b>${String.fromCharCode(97+k)}</b> = ${S.map(shortName).join(' · ')}`).join(' &nbsp;|&nbsp; ');
+  let html = `A <b>${day}</b> i batch differiscono in modo significativo su <b>${sig.length} parametri su ${res.length}</b>` +
+    (sig.length ? ` (${sig.map(x=>LABELS[x.p]).join(', ')})` : '') + '.';
+  if(ns.length) html += ` Nessuna differenza significativa per ${ns.map(x=>`<b>${LABELS[x.p]}</b> (p ${fmtP(x.c.anova.p)})`).join(', ')}: su questi aspetti i batch si comportano in modo equivalente.`;
+  if(sig.length) html += `<br><br>Gruppi statistici (dalla media più alta alla più bassa; batch nello stesso gruppo non differiscono):<br>` +
+    sig.map(x=>`<b>${LABELS[x.p]}</b> — ${groupsTxt(x.c)}`).join('<br>');
+  const flaggedDay = FLAGGED.filter(f=>f.day===day);
+  if(flaggedDay.some(f=>f.param==='Springiness')) html += `<br><br>Nota: Springiness e Chewiness includono repliche con Springiness &gt; 1 (vedi "Campioni &amp; anomalie") — le loro differenze vanno lette con cautela.`;
+  el.innerHTML = html;
+}
+
+function renderPairMatrix(){
+  const day=document.getElementById('compareDay').value, p=document.getElementById('pairParam').value;
+  const c=compareBatches(day,p);
+  document.getElementById('pairTitle').textContent = `Confronti a coppie — ${LABELS[p]} (${p}), ${day}`;
+  document.getElementById('pairHead').innerHTML = `<tr><th class="l">riga vs colonna →</th>${BATCHES.map((b,i)=>`<th><span class="bcell">${swatch(i)}${shortName(b.id)}</span></th>`).join('')}</tr>`;
+  document.getElementById('pairBody').innerHTML = BATCHES.map((r,i)=>`<tr><td><span class="bcell">${swatch(i)}${r.name}</span> <span class="muted" style="font-weight:400;">${c.means[r.id]!=null?fmt(c.means[r.id],DEC_SHORT[p])+' '+UNITS[p]:''}</span></td>${BATCHES.map(col=>{
+    if(col.id===r.id) return `<td class="diag">—</td>`;
+    const pr=c.pair(r.id,col.id);
+    if(!pr || pr.padj==null) return `<td class="muted">—</td>`;
+    const d=pct(c.means[col.id], c.means[r.id]), sg=pr.padj<ALPHA;
+    return `<td class="${sg?'sig':'ns'}" title="p Welch ${fmtP(pr.p)} · p Holm ${fmtP(pr.padj)}">${fmtPct(d,1)}<br><span class="stars">${stars(pr.padj)}</span></td>`;
+  }).join('')}</tr>`).join('');
+}
+
 function renderScatter(){
   const p = document.getElementById('paramSelect').value, idx = PARAMS.indexOf(p);
   const sel = document.getElementById('scatterDay').value;
-  const days = sel==='both' ? DAYS : [sel];
+  const days = sel==='both' ? DAYS : [document.getElementById('compareDay').value];
   const datasets = [];
+  const jit = k => (((k*37)%11)/10 - 0.5) * 0.18;   // jitter deterministico
   BATCHES.forEach((b,i)=>{
-    const start = (DATA[b.id] && DATA[b.id].firstSample) || 1;
     days.forEach(day=>{
-      const pts = rows(b.id,day).map((r,k)=>r && r[idx]!=null ? {x:k+start, y:r[idx]} : null).filter(Boolean);
+      const off = days.length>1 ? (day==='T0' ? -0.18 : 0.18) : 0;
+      const start=(DATA[b.id] && DATA[b.id].firstSample) || 1;
+      const pts = rows(b.id,day).map((r,k)=>r && r[idx]!=null ? {x:i+1+off+jit(k), y:r[idx], n:start+k} : null).filter(Boolean);
       datasets.push({ label:`${b.name} ${day}`, data:pts, pointStyle:POINT_STYLES[i],
-        backgroundColor: day==='T0' ? bColor(i,T0_ALPHA) : bColor(i), borderColor: (day==='T0' || LINE_ONLY.includes(POINT_STYLES[i])) ? bColor(i) : C.panel, borderWidth: LINE_ONLY.includes(POINT_STYLES[i]) ? 2 : (day==='T0' ? 1.5 : 1),
-        pointRadius: POINT_STYLES[i]==='star'||POINT_STYLES[i]==='triangle' ? 7 : 6, pointHoverRadius:9 });
+        backgroundColor: day==='T0' && days.length>1 ? bColor(i,T0_ALPHA) : bColor(i),
+        borderColor: (LINE_ONLY.includes(POINT_STYLES[i]) || (day==='T0' && days.length>1)) ? bColor(i) : C.panel,
+        borderWidth: LINE_ONLY.includes(POINT_STYLES[i]) ? 2 : 1, pointRadius:6, pointHoverRadius:8 });
+      const m = avg(b.id,day,p);
+      if(m!=null) datasets.push({ label:`Media ${b.name} ${day}`, data:[{x:i+1+off, y:m}], pointStyle:'line', pointRadius:16, pointHoverRadius:18,
+        borderColor:C.ink, borderWidth:3, backgroundColor:C.ink, isMean:true });
     });
   });
-  const anyPts = datasets.some(d=>d.data.length);
+  const anyPts = datasets.some(d=>!d.isMean && d.data.length);
   setEmpty('scatterChart', !anyPts);
   makeChart('scatterChart', {
     type:'scatter', data:{ datasets },
     options:{ responsive:true, maintainAspectRatio:false,
-      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.dataset.label} · replica ${ctx.parsed.x}: ${fmt(ctx.parsed.y,DEC[p])} ${UNITS[p]}` } } },
-      scales:{ x:{ title:{display:true, text:'replica #', color:C.sub, font:{size:11}}, ticks:{ stepSize:1, font:{size:11}, color:C.sub }, grid:{ color:C.line } },
-        y:{ title:{display:true, text:`${p}${UNITS[p]?' ('+UNITS[p]+')':''}`, color:C.sub, font:{size:11}}, ticks:{ font:{size:11}, color:C.sub }, grid:{ color:C.line } } } }
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=> ctx.dataset.isMean
+        ? `${ctx.dataset.label}: ${fmt(ctx.parsed.y,DEC[p])} ${UNITS[p]}`
+        : `${ctx.dataset.label} · campione #${ctx.raw.n}: ${fmt(ctx.parsed.y,DEC[p])} ${UNITS[p]}` } } },
+      scales:{ x:{ type:'linear', min:0.4, max:BATCHES.length+0.6,
+          afterBuildTicks:(ax)=>{ ax.ticks = BATCHES.map((_,i)=>({value:i+1})); },
+          ticks:{ callback:(v)=> Number.isInteger(v) && BATCHES[v-1] ? BATCHES[v-1].name : '', font:{family:"JetBrains Mono", size:12}, color:C.sub },
+          grid:{ display:false }, border:{color:C.line} },
+        y:{ title:{display:true, text:`${p}${UNITS[p]?' ('+UNITS[p]+')':''}`, color:C.sub, font:{size:11}}, ticks:{ font:{size:11}, color:C.sub }, grid:{ color:C.line }, border:{display:false} } } }
   });
-  const shapes = {circle:'●', triangle:'▲', rect:'■', rectRot:'◆', star:'★', crossRot:'✕'};
+  const shapes = {circle:'●', triangle:'▲', rect:'■', rectRot:'◆', star:'✱', crossRot:'✕'};
   document.getElementById('scatterLegend').innerHTML =
     BATCHES.map((b,i)=>`<span><span style="color:${bColor(i)}; font-size:14px;">${shapes[POINT_STYLES[i]]}</span>${b.name}</span>`).join('') +
-    `<span style="color:${C.sub}; margin-left:auto;">tinta chiara = T0 · piena = T6</span>`;
+    `<span style="color:${C.sub}; margin-left:auto;">▬ media${days.length>1?' · sinistra/chiaro = T0 · destra/pieno = T6':''}</span>`;
 }
 
 /* ================= PROFILE TAB ================= */
