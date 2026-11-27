@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoolBack Texture Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"
+  onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';s.onerror=function(){var s2=document.createElement('script');s2.src='https://unpkg.com/chart.js@4.4.4/dist/chart.umd.min.js';document.head.appendChild(s2);};document.head.appendChild(s);"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+  :root{
+    color-scheme: light;
+    --ink:#121710; --canvas:#f7f5ee; --panel:#ffffff; --line:#e4e0d3; --sub:#6b6a5e; --body:#3a3a30;
+    --track:#f0eee4; --soft:#faf9f4; --formula:#f4f2e9; --topbar:#f7f5eef2;
+    --tab-on-bg:#121710; --tab-on-fg:#ffffff;
+    --deep:#121710; --deep2:#1c2419; --on-deep:#e8e6db; --lime:#c8ff5e; --accent:#ff5a1f;
+    --pill-bg:#c8ff5e55; --pill-fg:#4d5e1f;
+    --warn-fg:#5c4712; --warn-fg2:#7a6420; --warn-bg:#9c6b1212; --warn-border:#9c6b1244; --warn-line:#9c6b1233;
+    --up:#c9430e; --down:#2f6b3a;
+    /* 6 batch — palette categorica validata (CVD-safe, ordine fisso) */
+    --b1:#257de0; --b2:#f47230; --b3:#00b894; --b4:#f2a600; --b5:#ee7fac; --b6:#008a17;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --ink:#ecebe4; --canvas:#12150f; --panel:#1a1e17; --line:#2e3329; --sub:#9d9c90; --body:#cfcdc2;
+      --track:#262a22; --soft:#1f231b; --formula:#232820; --topbar:#12150ff2;
+      --tab-on-bg:#ecebe4; --tab-on-fg:#121710;
+      --deep:#0b0d09; --deep2:#1c2419; --on-deep:#e8e6db;
+      --pill-bg:#c8ff5e22; --pill-fg:#c8ff5e;
+      --warn-fg:#e6c06a; --warn-fg2:#c9a650; --warn-bg:#e6c06a14; --warn-border:#e6c06a44; --warn-line:#e6c06a33;
+      --up:#ff8a5c; --down:#7fd08c;
+      --b1:#338ced; --b2:#e76624; --b3:#00a888; --b4:#d28e05; --b5:#e24d8b; --b6:#0aac23;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --ink:#ecebe4; --canvas:#12150f; --panel:#1a1e17; --line:#2e3329; --sub:#9d9c90; --body:#cfcdc2;
+    --track:#262a22; --soft:#1f231b; --formula:#232820; --topbar:#12150ff2;
+    --tab-on-bg:#ecebe4; --tab-on-fg:#121710;
+    --deep:#0b0d09; --deep2:#1c2419; --on-deep:#e8e6db;
+    --pill-bg:#c8ff5e22; --pill-fg:#c8ff5e;
+    --warn-fg:#e6c06a; --warn-fg2:#c9a650; --warn-bg:#e6c06a14; --warn-border:#e6c06a44; --warn-line:#e6c06a33;
+    --up:#ff8a5c; --down:#7fd08c;
+    --b1:#338ced; --b2:#e76624; --b3:#00a888; --b4:#d28e05; --b5:#e24d8b; --b6:#0aac23;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--canvas); color:var(--ink); font-family:'Inter',sans-serif; min-height:100vh;}
+  ::selection{background:#ff5a1f33;}
+
+  header.topbar{display:flex; justify-content:space-between; align-items:center; padding:18px 40px; border-bottom:1px solid var(--line);
+    position:sticky; top:0; background:var(--topbar); backdrop-filter:blur(6px); z-index:20; flex-wrap:wrap; gap:14px;}
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .logo{width:28px; height:28px; border-radius:8px; background:var(--accent); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:14px; font-family:'Space Grotesk',sans-serif;}
+  .brand .name{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:17px;}
+  .brand .name span{color:var(--sub); font-weight:500;}
+
+  nav.tabs{display:flex; gap:6px; flex-wrap:wrap;}
+  nav.tabs button{padding:9px 16px; border:none; border-radius:100px; cursor:pointer; font-family:'Inter',sans-serif; font-size:13.5px; font-weight:600; background:transparent; color:var(--sub); transition:color .15s ease, background .15s ease;}
+  nav.tabs button:hover{color:var(--ink);}
+  nav.tabs button.active{background:var(--tab-on-bg); color:var(--tab-on-fg);}
+
+  section.hero{padding:56px 40px 40px; border-bottom:1px solid var(--line);}
+  .hero-inner{max-width:1180px; margin:0 auto;}
+  .pill{display:inline-flex; align-items:center; padding:4px 10px; border-radius:100px; font-size:11px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; font-family:'JetBrains Mono',monospace;}
+  .pill-lime{background:var(--pill-bg); color:var(--pill-fg);}
+  h1.headline{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(30px,4.4vw,52px); line-height:1.05; margin:18px 0 14px; letter-spacing:-0.02em;}
+  h1.headline .acc{color:var(--accent);}
+  .hero-inner p{font-size:17px; color:var(--sub); max-width:720px; line-height:1.6; margin:0;}
+  .hero-inner p b{color:var(--ink);}
+
+  main{padding:40px; max-width:1180px; margin:0 auto;}
+  .page{display:none; flex-direction:column; gap:28px;}
+  .page.active{display:flex;}
+
+  .eyebrow{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--sub); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:14px;}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:30px 32px;}
+  .card h2{font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; margin:0 0 4px;}
+  .card .sub{font-size:13px; color:var(--sub); margin-bottom:18px;}
+  .card p.body{font-size:15.5px; line-height:1.75; color:var(--body); max-width:860px; margin:0;}
+
+  .kpi-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px;}
+  .kpi-card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:28px 26px; display:flex; flex-direction:column; gap:16px; position:relative; overflow:hidden; transition:transform .18s ease, box-shadow .18s ease;}
+  .kpi-card:hover{transform:translateY(-3px); box-shadow:0 14px 30px -14px rgba(18,23,16,0.18);}
+  .kpi-card .blob{position:absolute; top:-30px; right:-30px; width:120px; height:120px; border-radius:50%; background:var(--track);}
+  .kpi-top{z-index:1; position:relative;}
+  .kpi-tag{font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; letter-spacing:0.08em; color:var(--sub);}
+  .kpi-title{font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:700; margin-top:4px;}
+  .kpi-subtitle{font-size:13px; color:var(--sub);}
+  .kpi-rows{display:flex; flex-direction:column; gap:9px; z-index:1; position:relative;}
+  .kpi-row{display:grid; grid-template-columns:88px 1fr 64px; align-items:center; gap:8px;}
+  .kpi-row .bname{font-size:11px; font-family:'JetBrains Mono',monospace; font-weight:600; display:flex; align-items:center; gap:6px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;}
+  .kpi-row .bars{display:flex; flex-direction:column; gap:3px;}
+  .kpi-row .track{height:7px; background:var(--track); border-radius:4px; overflow:hidden;}
+  .kpi-row .fill{height:100%; border-radius:4px;}
+  .kpi-row .dval{font-size:11.5px; font-family:'JetBrains Mono',monospace; font-weight:700; text-align:right;}
+  .kpi-legend{font-size:10.5px; font-family:'JetBrains Mono',monospace; color:var(--sub); display:flex; gap:14px; z-index:1; position:relative;}
+  .sw{display:inline-block; width:10px; height:10px; border-radius:3px; flex-shrink:0;}
+
+  .deep-dive{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:30px 32px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:32px;}
+  @media (max-width:880px){ .deep-dive{grid-template-columns:1fr;} }
+  .dd-head{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .dd-icon{width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; background:var(--track); color:var(--ink);}
+  .dd-title{font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700;}
+  .dd-subtitle{font-size:12.5px; color:var(--sub);}
+  .dd-label{font-size:11px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:6px; color:var(--sub);}
+  .dd-text{font-size:14.5px; line-height:1.65; color:var(--body); margin:0;}
+  .dd-formula{margin-top:10px; padding:10px 14px; background:var(--formula); border-radius:8px; font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--body);}
+  .dd-right{display:flex; flex-direction:column; justify-content:center; gap:14px;}
+  .dd-table{width:100%; border-collapse:collapse; font-family:'JetBrains Mono',monospace; font-size:12px;}
+  .dd-table th{font-size:10.5px; color:var(--sub); text-align:right; padding:4px 6px; font-weight:700;}
+  .dd-table th:first-child{text-align:left;}
+  .dd-table td{padding:5px 6px; text-align:right; border-bottom:1px solid var(--line);}
+  .dd-table td:first-child{text-align:left; font-weight:700;}
+  .dd-table .meta{color:var(--sub); font-size:10.5px;}
+  .dd-chart{height:170px;}
+
+  .insight-box{background:var(--deep); border-radius:16px; padding:32px 34px; color:#fff; display:flex; flex-direction:column; gap:6px;}
+  .insight-box .eyebrow{color:var(--lime); margin-bottom:0;}
+  .insight-box p{font-size:16px; line-height:1.7; margin:0; max-width:860px; color:var(--on-deep);}
+  .insight-box b{color:#fff;}
+
+  .hero-stat{background:linear-gradient(135deg, var(--deep) 0%, var(--deep2) 100%); border-radius:18px; padding:38px 40px;
+    display:flex; align-items:center; gap:36px; flex-wrap:wrap; color:#fff;}
+  .hero-stat .num{font-family:'Space Grotesk',sans-serif; font-size:clamp(48px,7vw,88px); font-weight:700; line-height:1; color:var(--lime); white-space:nowrap;}
+  .hero-stat .num .sign{font-size:0.5em; vertical-align:0.28em; margin-right:2px;}
+  .hero-stat .txt{flex:1; min-width:240px;}
+  .hero-stat .txt .tag{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--lime); margin-bottom:8px;}
+  .hero-stat .txt .lead{font-size:19px; line-height:1.5; color:#f2f0e6; font-weight:500;}
+  .hero-stat .txt .lead b{color:#fff;}
+
+  .proof-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px;}
+  .proof-card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:24px 24px 22px; position:relative; overflow:hidden;}
+  .proof-card .ptag{font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--sub); margin-bottom:10px;}
+  .proof-card .pnum{font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:700; line-height:1; display:flex; align-items:center; gap:10px;}
+  .proof-card .pnum .unit{font-size:15px; font-weight:600; margin-left:3px;}
+  .proof-card .pdesc{font-size:13px; color:var(--sub); margin-top:10px; line-height:1.55;}
+  .proof-card .pdesc b{color:var(--ink);}
+
+  .note-box{border:1px dashed var(--line); border-radius:12px; padding:14px 18px; font-size:12.5px; color:var(--sub); line-height:1.6; background:var(--soft);}
+  .note-box b{color:var(--ink);}
+  .note-box code{font-family:'JetBrains Mono',monospace; font-size:11.5px; background:var(--formula); padding:1px 5px; border-radius:4px; color:var(--ink);}
+
+  .section-divider{display:flex; align-items:center; gap:14px; margin-top:8px;}
+  .section-divider .n{font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:700; color:var(--tab-on-fg); background:var(--tab-on-bg); width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .section-divider .t{font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--sub);}
+  .section-divider .line{flex:1; height:1px; background:var(--line);}
+
+  .warn-box{background:var(--warn-bg); border:1px solid var(--warn-border); border-radius:16px; padding:26px 28px; display:flex; flex-direction:column;}
+  .warn-box h2{color:var(--warn-fg); margin:0 0 4px; font-size:17px; font-family:'Space Grotesk',sans-serif;}
+  .warn-box .sub{color:var(--warn-fg2); margin-bottom:16px; font-size:13px;}
+
+  .empty-banner{background:var(--warn-bg); border:1px solid var(--warn-border); color:var(--warn-fg); border-radius:12px; padding:14px 20px; font-size:13.5px; line-height:1.6;}
+  .empty-banner b{color:var(--warn-fg);}
+
+  .chart-box{position:relative; width:100%;}
+  .chart-tall{height:360px;}
+  .chart-mid{height:320px;}
+  .chart-radar{height:440px;}
+  .chart-empty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px;
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--sub); border:1px dashed var(--line); border-radius:12px; background:var(--soft);}
+
+  select.param-select{font-family:'Inter',sans-serif; font-size:13px; font-weight:600; padding:9px 14px; border:1px solid var(--line); border-radius:100px; background:var(--canvas); color:var(--ink); cursor:pointer;}
+  .controls{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .controls label{font-size:11px; font-family:'JetBrains Mono',monospace; color:var(--sub); text-transform:uppercase; letter-spacing:0.05em;}
+  .flex-between{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;}
+  .legend-row{display:flex; gap:18px; margin-top:16px; font-family:'JetBrains Mono',monospace; font-size:12px; flex-wrap:wrap; color:var(--ink);}
+  .legend-row span{display:inline-flex; align-items:center; gap:6px;}
+
+  .profile-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px;}
+  .profile-card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px;}
+  .profile-card h3{font-family:'Space Grotesk',sans-serif; font-size:15.5px; font-weight:700; margin:0 0 10px; display:flex; align-items:center; gap:8px;}
+  .profile-row{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
+  .profile-row .plabel{width:90px; font-size:11px; font-family:'JetBrains Mono',monospace; font-weight:600;}
+  .profile-row .ptrack{flex:1; background:var(--track); height:9px; border-radius:5px; overflow:hidden;}
+  .profile-row .pfill{height:100%; border-radius:5px;}
+  .profile-row .pval{font-size:11px; font-family:'JetBrains Mono',monospace; width:60px; text-align:right;}
+
+  table.dt{width:100%; border-collapse:collapse; font-size:12.5px; font-family:'JetBrains Mono',monospace;}
+  table.dt thead tr{border-bottom:2px solid var(--ink);}
+  table.dt th{padding:8px 9px; text-align:right; white-space:nowrap;}
+  table.dt th.l, table.dt td.l{text-align:left;}
+  table.dt td{padding:8px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap;}
+  table.dt td:first-child{text-align:left; font-weight:700;}
+  table.dt tbody tr:hover{background:var(--soft);}
+  table.dt .muted{color:var(--sub);}
+  table.dt .bcell{display:inline-flex; align-items:center; gap:7px;}
+  .table-scroll{overflow-x:auto;}
+
+  .samples-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr)); gap:18px;}
+  .samples-grid .card{padding:24px 24px;}
+  .samples-grid .card h2{font-size:17px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .samples-grid .card h2 .n{color:var(--sub); font-weight:500; font-size:13px;}
+
+  table.excl{width:100%; border-collapse:collapse; font-size:13px; font-family:'JetBrains Mono',monospace;}
+  table.excl thead tr{border-bottom:1.5px solid var(--warn-fg);}
+  table.excl th{padding:6px 10px; text-align:left; color:var(--warn-fg);}
+  table.excl th:nth-child(4), table.excl td:nth-child(4){text-align:right;}
+  table.excl td{padding:8px 10px; border-bottom:1px solid var(--warn-line); color:var(--ink);}
+  table.excl td.reason{color:var(--warn-fg); font-family:'Inter',sans-serif;}
+
+  footer{padding:24px 40px 40px; border-top:1px solid var(--line); margin-top:20px; font-size:11.5px; color:var(--sub); font-family:'JetBrains Mono',monospace; max-width:1180px; margin-left:auto; margin-right:auto;}
+
+  @media (max-width:640px){
+    header.topbar{padding:14px 16px;}
+    section.hero{padding:36px 16px 28px;}
+    main{padding:24px 16px;}
+    .card, .deep-dive{padding:22px 18px;}
+    .hero-stat{padding:28px 22px;}
+    .insight-box{padding:24px 22px;}
+    footer{padding:20px 16px 32px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">C</div>
+    <div class="name">CoolBack <span>Texture Report · 26-38</span></div>
+  </div>
+  <nav class="tabs" id="tabNav">
+    <button data-tab="aging" class="active">Invecchiamento T0→T6</button>
+    <button data-tab="compare">Confronto Batch</button>
+    <button data-tab="profile">Profilo texture</button>
+    <button data-tab="samples">Campioni &amp; anomalie</button>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <span class="pill pill-lime" id="heroPill">TA.XT Texture Analyser · Progetto 26-38CoolBack · 6 Batch · T0 · T6</span>
+    <h1 class="headline" id="heroHeadline">Sei batch, due punti di invecchiamento: <span class="acc">chi resta più soffice?</span></h1>
+    <p id="heroIntro">Confronto TPA di <b>6 batch</b> del progetto <b>26-38CoolBack</b> al giorno <b>T0</b> (prodotto fresco) e dopo
+    <b>6 giorni</b> di invecchiamento (<b>T6</b>). Le repliche con curve di compressione anomale vengono escluse e documentate nella scheda
+    "Campioni &amp; anomalie".</p>
+  </div>
+</section>
+
+<main>
+  <div id="emptyBanner" class="empty-banner" style="display:none; margin-bottom:24px;"></div>
+
+  <!-- ============ PAGE: AGING (T0 → T6) ============ -->
+  <div class="page active" id="page-aging">
+
+    <div class="hero-stat">
+      <div class="num" id="heroStatNum">—</div>
+      <div class="txt">
+        <div class="tag">Il dato chiave</div>
+        <div class="lead" id="heroStatText"></div>
+      </div>
+    </div>
+
+    <div class="section-divider"><div class="n">1</div><div class="t">L'evidenza in 3 numeri</div><div class="line"></div></div>
+    <div class="proof-grid" id="proofGrid"></div>
+
+    <div class="section-divider"><div class="n">2</div><div class="t">Andamento T0 → T6</div><div class="line"></div></div>
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:4px;">
+        <h2 style="margin:0;" id="agingLineTitle">Hardness T0 → T6 — tutti i batch</h2>
+        <select class="param-select" id="agingParamSelect" aria-label="Parametro"></select>
+      </div>
+      <div class="sub">Media per batch al giorno T0 e al giorno T6. Più la linea è piatta, meglio il batch resiste all'invecchiamento.</div>
+      <div class="chart-box chart-tall" style="height:380px;"><canvas id="agingLineChart"></canvas></div>
+    </div>
+
+    <div class="insight-box">
+      <div class="eyebrow">Lettura d'insieme</div>
+      <p id="agingInsightText"></p>
+    </div>
+
+    <div class="section-divider"><div class="n">3</div><div class="t">Dettaglio di supporto</div><div class="line"></div></div>
+
+    <div class="card">
+      <div class="flex-between">
+        <h2 style="margin:0;">Cosa cambia tra T0 e T6</h2>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--sub);" id="agingCounts"></div>
+      </div>
+      <p class="body" id="agingSummaryText"></p>
+    </div>
+
+    <div>
+      <div class="eyebrow">Variazione T0 → T6 dei 3 KPI principali, per batch</div>
+      <div class="kpi-grid" id="agingKpiCards"></div>
+    </div>
+
+    <div class="card">
+      <h2>Hardness — T0 e T6, per batch</h2>
+      <div class="sub">Barra chiara = T0 (fresco) · barra piena = T6 (invecchiato)</div>
+      <div class="chart-box chart-tall"><canvas id="agingBarChart"></canvas></div>
+    </div>
+
+    <div class="card table-scroll">
+      <h2 style="margin-bottom:6px;">Matrice Δ% T0 → T6 (medie)</h2>
+      <div class="sub">Variazione percentuale della media da T0 a T6, per ogni parametro e batch</div>
+      <table class="dt">
+        <thead id="agingMatrixHead"></thead>
+        <tbody id="agingMatrixBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card table-scroll">
+      <div class="flex-between">
+        <h2 style="margin:0;">Tabella T0 / T6 per parametro</h2>
+        <select class="param-select" id="agingTableParam" aria-label="Parametro tabella"></select>
+      </div>
+      <table class="dt">
+        <thead><tr>
+          <th class="l">Batch</th>
+          <th>n T0</th><th>Media T0</th><th>SD T0</th><th>CV% T0</th>
+          <th>n T6</th><th>Media T6</th><th>SD T6</th><th>CV% T6</th>
+          <th>Δ assoluto</th><th>Δ% T0→T6</th>
+        </tr></thead>
+        <tbody id="agingStatsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ PAGE: COMPARE ============ -->
+  <div class="page" id="page-compare">
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:4px;">
+        <h2 style="margin:0;">Confronto tra i 6 batch</h2>
+        <div class="controls">
+          <label for="compareDay">Giorno</label>
+          <select class="param-select" id="compareDay"><option value="T0">T0</option><option value="T6">T6</option></select>
+          <label for="refBatch">Riferimento</label>
+          <select class="param-select" id="refBatch"></select>
+        </div>
+      </div>
+      <p class="sub" id="compareSub">Hardness, Gumminess e Chewiness medie nel giorno selezionato. Il batch di riferimento è la base per i gap%.</p>
+      <div class="chart-box chart-tall"><canvas id="barChart"></canvas></div>
+    </div>
+
+    <div>
+      <div class="eyebrow" id="kpiEyebrow">I 3 indicatori chiave — gap vs batch di riferimento</div>
+      <div class="kpi-grid" id="kpiCards"></div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="eyebrow" style="margin-bottom:0;">Come si calcola e cosa significa</div>
+      <div id="deepDiveContainer" style="display:flex; flex-direction:column; gap:20px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between">
+        <h2 style="margin:0;">Dispersione per replica</h2>
+        <div class="controls">
+          <select class="param-select" id="paramSelect" aria-label="Parametro"></select>
+          <select class="param-select" id="scatterDay" aria-label="Giorno">
+            <option value="both">T0 + T6</option><option value="T0">Solo T0</option><option value="T6">Solo T6</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-box chart-mid"><canvas id="scatterChart"></canvas></div>
+      <div class="legend-row" id="scatterLegend"></div>
+    </div>
+
+    <div class="card table-scroll">
+      <h2 style="margin-bottom:6px;" id="statsTableTitle">Tabella statistica completa</h2>
+      <div class="sub">Media ± SD per batch nel giorno selezionato; tra parentesi il gap% rispetto al batch di riferimento</div>
+      <table class="dt">
+        <thead id="statsTableHead"></thead>
+        <tbody id="statsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ PAGE: PROFILE ============ -->
+  <div class="page" id="page-profile">
+    <div class="card">
+      <div class="flex-between">
+        <h2 style="margin:0;">Profilo texture normalizzato</h2>
+        <select class="param-select" id="profileDaySelect" aria-label="Giorno">
+          <option value="T0">Giorno T0</option>
+          <option value="T6">Giorno T6</option>
+        </select>
+      </div>
+      <div class="sub">Ogni asse è scalato al massimo tra i 6 batch nel giorno selezionato (100 = valore più alto)</div>
+      <div class="chart-box chart-radar"><canvas id="radarChart"></canvas></div>
+    </div>
+    <div class="profile-grid" id="profileGrid"></div>
+  </div>
+
+  <!-- ============ PAGE: SAMPLES ============ -->
+  <div class="page" id="page-samples">
+    <div class="samples-grid" id="samplesGrid"></div>
+
+    <div class="warn-box">
+      <h2 id="exclTitle">Campioni esclusi</h2>
+      <div class="sub">Repliche escluse per curve di compressione anomale o incomplete</div>
+      <div class="table-scroll">
+        <table class="excl">
+          <thead><tr><th>Batch</th><th>Giorno</th><th>Campione orig. #</th><th>Force 1 (g)</th><th>Motivo esclusione</th></tr></thead>
+          <tbody id="exclTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer id="footer">Fonte: — · Strumento TA.XT Texture Analyser · Progetto 26-38CoolBack</footer>
+
+<script>
+/* =====================================================================
+   CONFIGURAZIONE PROGETTO — modifica qui
+   ===================================================================== */
+const PROJECT = {
+  code: "26-38CoolBack",
+  sourceFiles: "—",          // es. "CoolBack_T0.xlsx, CoolBack_T6.xlsx"
+  t6Days: 6,                 // distanza in giorni tra T0 e T6
+};
+
+// Nome e descrizione dei 6 batch (il colore segue la posizione, ordine fisso)
+const BATCHES = [
+  { id:"B1", name:"Batch 1", desc:"" },
+  { id:"B2", name:"Batch 2", desc:"" },
+  { id:"B3", name:"Batch 3", desc:"" },
+  { id:"B4", name:"Batch 4", desc:"" },
+  { id:"B5", name:"Batch 5", desc:"" },
+  { id:"B6", name:"Batch 6", desc:"" },
+];
+
+// Batch usato come base per i gap% nella scheda "Confronto Batch"
+const DEFAULT_REFERENCE = "B1";
+
+/* =====================================================================
+   DATI — da inserire
+   Ogni replica: [Hardness, Adhesiveness, Springiness, Cohesiveness, Gumminess, Chewiness, Resilience]
+   - un singolo valore mancante → null  (es. [1069.8, null, 0.95, 0.59, 636.9, 605.2, 0.29])
+   - replica esclusa per intero → null al posto della riga (e aggiungila in EXCLUDED)
+   - firstSample = numero della prima replica nel foglio Excel originale (per la numerazione)
+   ===================================================================== */
+const DATA = {
+  B1: { firstSample:1, T0:[], T6:[] },
+  B2: { firstSample:1, T0:[], T6:[] },
+  B3: { firstSample:1, T0:[], T6:[] },
+  B4: { firstSample:1, T0:[], T6:[] },
+  B5: { firstSample:1, T0:[], T6:[] },
+  B6: { firstSample:1, T0:[], T6:[] },
+};
+
+// Repliche escluse: { batch:"B1", day:"T0", num:7, force1:1010.7, reason:"..." }
+const EXCLUDED = [];
+
+/* ===================================================================== */
+
+const DAYS = ["T0","T6"];
+const PARAMS = ["Hardness","Adhesiveness","Springiness","Cohesiveness","Gumminess","Chewiness","Resilience"];
+const LABELS = {Hardness:"Durezza",Adhesiveness:"Adesività",Springiness:"Elasticità",Cohesiveness:"Coesione",Gumminess:"Gommosità",Chewiness:"Masticabilità",Resilience:"Resilienza"};
+const UNITS  = {Hardness:"g",Adhesiveness:"g·sec",Springiness:"",Cohesiveness:"",Gumminess:"g",Chewiness:"g",Resilience:""};
+const DEC    = {Hardness:1,Adhesiveness:3,Springiness:3,Cohesiveness:3,Gumminess:1,Chewiness:1,Resilience:3};
+const DEC_SHORT = {Hardness:0,Adhesiveness:3,Springiness:3,Cohesiveness:3,Gumminess:0,Chewiness:0,Resilience:3};
+const POINT_STYLES = ['circle','triangle','rect','rectRot','star','crossRot'];
+const LINE_ONLY = ['star','crossRot'];   // forme disegnate solo col bordo
+
+/* ================= HELPERS ================= */
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+let C = {};
+function readColors(){
+  C = { ink:cssVar('--ink'), sub:cssVar('--sub'), line:cssVar('--line'), panel:cssVar('--panel'), up:cssVar('--up'), down:cssVar('--down'),
+        b: BATCHES.map((_,i)=>cssVar('--b'+(i+1))) };
+}
+function bColor(i, alpha){ const c=C.b[i]; return alpha ? c+alpha : c; }   // alpha hex suffix per tinta T0
+const T0_ALPHA = '66';
+
+function fmt(v,d){ if(v===null||v===undefined||!isFinite(v)) return '—'; d=d===undefined?2:d; return Number(v).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fmtPct(v,d){ if(v==null||!isFinite(v)) return '—'; d=d===undefined?1:d; return (v>0?'+':v<0?'−':'')+fmt(Math.abs(v),d)+'%'; }
+function rows(bid, day){ return (DATA[bid] && DATA[bid][day]) || []; }
+function colVals(r, idx){ return r.filter(x=>x!==null && x!==undefined).map(x=>x[idx]).filter(v=>v!==null && v!==undefined && isFinite(v)); }
+function mean(a){ return a.length ? a.reduce((s,v)=>s+v,0)/a.length : null; }
+function sdv(a){ if(a.length<2) return null; const m=mean(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)); }
+function stat(bid, day, param){
+  const v = colVals(rows(bid,day), PARAMS.indexOf(param));
+  const m = mean(v), sd = sdv(v);
+  return { mean:m, sd, cv:(m && sd!=null) ? Math.abs(sd/m)*100 : null, n:v.length };
+}
+function avg(bid, day, param){ return stat(bid,day,param).mean; }
+function pct(a,b){ return (a!=null && b!=null && a!==0) ? (b-a)/Math.abs(a)*100 : null; }
+function delta(bid, param){ return pct(avg(bid,'T0',param), avg(bid,'T6',param)); }
+function validN(bid, day){ return rows(bid,day).filter(r=>r!==null).length; }
+function totalN(bid, day){ return rows(bid,day).length; }
+function bName(bid){ const b=BATCHES.find(x=>x.id===bid); return b?b.name:bid; }
+function bIndex(bid){ return BATCHES.findIndex(x=>x.id===bid); }
+function swatch(i, alpha){ return `<span class="sw" style="background:${bColor(i,alpha)};"></span>`; }
+function hasDay(day){ return BATCHES.some(b=>validN(b.id,day)>0); }
+function hasAny(){ return hasDay('T0') || hasDay('T6'); }
+function batchesWith(fn){ return BATCHES.filter(b=>{ const v=fn(b.id); return v!=null && isFinite(v); }); }
+function best(fn, dir){ // dir: 'min' | 'max'
+  const list = batchesWith(fn).map(b=>({b, v:fn(b.id)}));
+  if(!list.length) return null;
+  list.sort((x,y)=> dir==='min' ? x.v-y.v : y.v-x.v);
+  return list[0];
+}
+// colore per Δ: aumento di durezza = peggio (up), calo = meglio (down); per Resilience invertito
+function deltaColor(param, d){
+  if(d==null) return C.sub;
+  const higherIsWorse = !["Resilience","Springiness","Cohesiveness"].includes(param);
+  return (d>0) === higherIsWorse ? C.up : C.down;
+}
+
+/* ================= CHART MGMT ================= */
+const charts = {};
+let chartQueue = [];
+function setEmpty(canvasId, isEmpty, msg){
+  const el = document.getElementById(canvasId); if(!el) return;
+  const box = el.parentElement;
+  let ov = box.querySelector('.chart-empty');
+  if(isEmpty){
+    if(!ov){ ov = document.createElement('div'); ov.className='chart-empty'; box.appendChild(ov); }
+    ov.textContent = msg || 'In attesa dei dati — inserisci le repliche nel blocco DATA';
+    el.style.visibility='hidden';
+  } else { if(ov) ov.remove(); el.style.visibility='visible'; }
+}
+function makeChart(id, cfg){
+  if(charts[id]){ charts[id].destroy(); charts[id]=null; }
+  const el = document.getElementById(id); if(!el) return;
+  if(typeof Chart === 'undefined'){ chartQueue = chartQueue.filter(q=>q.id!==id); chartQueue.push({id,cfg}); return; }
+  charts[id] = new Chart(el, cfg);
+}
+function baseScales(yTitle){
+  return {
+    x:{ ticks:{ font:{family:"JetBrains Mono", size:12}, color:C.sub }, grid:{ display:false }, border:{color:C.line} },
+    y:{ title:{display:!!yTitle, text:yTitle, color:C.sub, font:{size:11}}, ticks:{ font:{size:11}, color:C.sub }, grid:{ color:C.line }, border:{display:false} }
+  };
+}
+function legendOpts(){ return { labels:{ font:{family:"Inter", size:12}, color:C.ink, usePointStyle:true, boxWidth:9, boxHeight:9 } }; }
+(function waitForChartJs(){
+  let attempts = 0;
+  const poll = setInterval(()=>{
+    attempts++;
+    if(typeof Chart !== 'undefined'){
+      clearInterval(poll);
+      const pending = chartQueue; chartQueue = [];
+      pending.forEach(({id,cfg})=>makeChart(id,cfg));
+    } else if(attempts > 100){
+      clearInterval(poll);
+      const banner = document.createElement('div');
+      banner.className = 'empty-banner'; banner.style.marginBottom = '20px';
+      banner.textContent = 'Impossibile caricare la libreria dei grafici (Chart.js). Controlla la connessione e ricarica la pagina — tabelle e testi restano consultabili.';
+      document.querySelector('main').prepend(banner);
+    }
+  }, 100);
+})();
+
+/* ================= TABS ================= */
+document.getElementById('tabNav').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-tab]'); if(!btn) return;
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+btn.dataset.tab).classList.add('active');
+  Object.values(charts).forEach(c=>{ if(c) c.resize(); });
+});
+
+/* ================= STATIC SETUP ================= */
+function fillSelect(id, opts, value){
+  const s = document.getElementById(id);
+  s.innerHTML = opts.map(o=>`<option value="${o.v}">${o.t}</option>`).join('');
+  s.value = value;
+}
+const paramOpts = PARAMS.map(p=>({v:p, t:LABELS[p]+' ('+p+')'}));
+fillSelect('agingParamSelect', paramOpts, 'Hardness');
+fillSelect('agingTableParam', paramOpts, 'Hardness');
+fillSelect('paramSelect', paramOpts, 'Hardness');
+fillSelect('refBatch', BATCHES.map(b=>({v:b.id, t:b.name})), DEFAULT_REFERENCE);
+
+document.getElementById('agingParamSelect').addEventListener('change', renderAgingLine);
+document.getElementById('agingTableParam').addEventListener('change', renderAgingTable);
+document.getElementById('paramSelect').addEventListener('change', renderScatter);
+document.getElementById('scatterDay').addEventListener('change', renderScatter);
+document.getElementById('compareDay').addEventListener('change', renderCompare);
+document.getElementById('refBatch').addEventListener('change', renderCompare);
+document.getElementById('profileDaySelect').addEventListener('change', renderProfile);
+
+/* ================= HEADER / BANNER ================= */
+function renderHeader(){
+  document.getElementById('footer').textContent =
+    `Fonte: ${PROJECT.sourceFiles} · Strumento TA.XT Texture Analyser · Progetto ${PROJECT.code}`;
+  const banner = document.getElementById('emptyBanner');
+  const missing = [];
+  BATCHES.forEach(b=>DAYS.forEach(d=>{ if(validN(b.id,d)===0) missing.push(`${b.name} ${d}`); }));
+  if(missing.length){
+    banner.style.display='block';
+    banner.innerHTML = missing.length === BATCHES.length*DAYS.length
+      ? `<b>Dashboard pronta, dati non ancora inseriti.</b> Compila il blocco <b>DATA</b> nel codice (6 batch × T0/T6) — tutti i grafici, KPI e testi si aggiornano automaticamente.`
+      : `<b>Serie ancora senza dati (${missing.length}/${BATCHES.length*DAYS.length}):</b> ${missing.join(' · ')}`;
+  } else banner.style.display='none';
+}
+
+/* ================= AGING TAB ================= */
+function renderHeroAndProof(){
+  const numEl = document.getElementById('heroStatNum'), txtEl = document.getElementById('heroStatText');
+  const softestT6 = best(id=>avg(id,'T6','Hardness'), 'min');
+  const leastHard = best(id=>delta(id,'Hardness'), 'min');
+  if(leastHard){
+    const d = leastHard.v, i = bIndex(leastHard.b.id);
+    numEl.innerHTML = `<span class="sign">${d<0?'−':'+'}</span>${fmt(Math.abs(d),0)}%`;
+    const worst = best(id=>delta(id,'Hardness'), 'max');
+    txtEl.innerHTML = `<b>${leastHard.b.name}</b> è il batch che si indurisce meno da T0 a T6: Hardness da
+      <b>${fmt(avg(leastHard.b.id,'T0','Hardness'),0)} g</b> a <b>${fmt(avg(leastHard.b.id,'T6','Hardness'),0)} g</b>` +
+      (worst && worst.b.id!==leastHard.b.id ? ` — contro il ${fmtPct(worst.v,0)} di <b>${worst.b.name}</b>, il batch che invecchia peggio.` : '.');
+  } else {
+    numEl.textContent = '—';
+    txtEl.innerHTML = `Il dato chiave comparirà qui: il <b>batch che si indurisce meno</b> tra T0 e T6 (Δ% di Hardness), confrontato con quello che invecchia peggio.`;
+  }
+
+  const lowRes = best(id=>{ const d=delta(id,'Resilience'); return d==null?null:-d; }, 'min'); // calo più piccolo
+  const cards = [
+    { tag:'Batch più morbido a T6', item:softestT6, val: softestT6 ? fmt(softestT6.v,0) : '—', unit:'g',
+      desc: softestT6 ? `Hardness media a T6 più bassa tra i 6 batch. A T0 era ${fmt(avg(softestT6.b.id,'T0','Hardness'),0)} g.` : 'Hardness media più bassa al giorno T6.' },
+    { tag:'Minor indurimento T0→T6', item:leastHard, val: leastHard ? fmtPct(leastHard.v,1) : '—', unit:'',
+      desc: leastHard ? `Aumento percentuale di Hardness più contenuto (${fmt(avg(leastHard.b.id,'T6','Hardness')-avg(leastHard.b.id,'T0','Hardness'),0)} g in valore assoluto).` : 'Δ% di Hardness più basso da T0 a T6.' },
+    { tag:'Resilienza meglio mantenuta', item:lowRes, val: lowRes ? fmtPct(delta(lowRes.b.id,'Resilience'),1) : '—', unit:'',
+      desc: lowRes ? `Variazione di Resilience da ${fmt(avg(lowRes.b.id,'T0','Resilience'),3)} a ${fmt(avg(lowRes.b.id,'T6','Resilience'),3)}: miglior recupero elastico dopo l'invecchiamento.` : 'Calo di Resilience più contenuto da T0 a T6.' },
+  ];
+  document.getElementById('proofGrid').innerHTML = cards.map(c=>`
+    <div class="proof-card">
+      <div class="ptag">${c.tag}</div>
+      <div class="pnum">${c.item ? swatch(bIndex(c.item.b.id)) : ''}${c.val}${c.unit?`<span class="unit">${c.unit}</span>`:''}</div>
+      <div class="pdesc">${c.item ? `<b>${c.item.b.name}</b> — ` : ''}${c.desc}</div>
+    </div>`).join('');
+}
+
+function renderAgingLine(){
+  const p = document.getElementById('agingParamSelect').value;
+  document.getElementById('agingLineTitle').textContent = `${p} T0 → T6 — tutti i batch`;
+  const anyData = BATCHES.some(b=>avg(b.id,'T0',p)!=null || avg(b.id,'T6',p)!=null);
+  setEmpty('agingLineChart', !anyData);
+  const d = DEC_SHORT[p];
+  makeChart('agingLineChart', {
+    type:'line',
+    data:{ labels:['T0','T6'], datasets: BATCHES.map((b,i)=>({
+      label:b.name, data:[avg(b.id,'T0',p), avg(b.id,'T6',p)],
+      borderColor:bColor(i), backgroundColor:bColor(i), pointBackgroundColor:bColor(i), pointBorderColor:LINE_ONLY.includes(POINT_STYLES[i]) ? bColor(i) : C.panel, pointBorderWidth:2,
+      pointStyle:POINT_STYLES[i], borderWidth:2, pointRadius:7, pointHoverRadius:9, tension:0, spanGaps:false })) },
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+      layout:{ padding:{ left:10, right:10 } },
+      plugins:{ legend:legendOpts(), tooltip:{ callbacks:{
+        title:(items)=>items[0].label + (items[0].label==='T6' ? ` (dopo ${PROJECT.t6Days} giorni)` : ' (fresco)'),
+        label:(ctx)=>`${ctx.dataset.label}: ${fmt(ctx.parsed.y,d)} ${UNITS[p]}` } } },
+      scales: Object.assign(baseScales(`${p}${UNITS[p]?' ('+UNITS[p]+')':''}`), { x:{ offset:true, ticks:{ font:{family:"JetBrains Mono", size:12}, color:C.sub }, grid:{display:false}, border:{color:C.line} } })
+    }
+  });
+}
+
+function renderAgingInsight(){
+  const el = document.getElementById('agingInsightText');
+  const list = batchesWith(id=>delta(id,'Hardness')).map(b=>({b, d:delta(b.id,'Hardness'), h6:avg(b.id,'T6','Hardness')}));
+  if(!list.length){
+    el.innerHTML = `Questa sezione genera automaticamente una lettura d'insieme non appena saranno inseriti i dati di T0 e T6:
+      la <b>classifica dei batch per indurimento</b> (Δ% di Hardness), la distanza tra il batch migliore e il peggiore, e il confronto con la
+      <b>Resilience</b> per capire quale formulazione mantiene meglio la struttura dopo ${PROJECT.t6Days} giorni.`;
+    return;
+  }
+  list.sort((a,b)=>a.d-b.d);
+  const rank = list.map((x,k)=>`${k+1}. <b>${x.b.name}</b> ${fmtPct(x.d,1)}`).join(' · ');
+  const first = list[0], last = list[list.length-1];
+  const softest = best(id=>avg(id,'T6','Hardness'),'min');
+  const resList = batchesWith(id=>delta(id,'Resilience')).map(b=>({b, d:delta(b.id,'Resilience')})).sort((a,b)=>b.d-a.d);
+  let txt = `Classifica per indurimento T0→T6 (Hardness, dal migliore al peggiore): ${rank}.`;
+  if(list.length>1) txt += ` Tra il batch più stabile (<b>${first.b.name}</b>) e quello che invecchia di più (<b>${last.b.name}</b>) ci sono
+    <b>${fmt(last.d-first.d,1)} punti percentuali</b> di differenza.`;
+  if(softest) txt += ` In valore assoluto, a T6 il batch più morbido è <b>${softest.b.name}</b> (${fmt(softest.v,0)} g)` +
+    (softest.b.id!==first.b.id ? ` — non coincide con il più stabile: parte da una base più bassa.` : `, che è anche il più stabile.`);
+  if(resList.length) txt += ` Sulla <b>Resilience</b>, il batch che conserva meglio il recupero elastico è <b>${resList[0].b.name}</b> (${fmtPct(resList[0].d,1)})` +
+    (resList.length>1 ? `, il peggiore <b>${resList[resList.length-1].b.name}</b> (${fmtPct(resList[resList.length-1].d,1)}).` : '.');
+  el.innerHTML = txt;
+}
+
+function renderAgingSummary(){
+  document.getElementById('agingCounts').textContent =
+    BATCHES.map(b=>`${b.name.replace('Batch ','B')}: n=${validN(b.id,'T0')}/${validN(b.id,'T6')}`).join(' · ') + '  (T0/T6)';
+  const parts = BATCHES.map((b,i)=>{
+    const h0=avg(b.id,'T0','Hardness'), h6=avg(b.id,'T6','Hardness');
+    if(h0==null && h6==null) return null;
+    return `<b>${b.name}</b> da ${fmt(h0,0)} g a ${fmt(h6,0)} g (${fmtPct(pct(h0,h6),1)})`;
+  }).filter(Boolean);
+  document.getElementById('agingSummaryText').innerHTML = parts.length
+    ? `Da T0 a T6 l'<b>Hardness</b> media è passata: ${parts.join('; ')}. Un aumento indica un prodotto che si indurisce con l'invecchiamento;
+       un calo di <b>Resilience</b> indica perdita di capacità di recupero elastico. I dettagli per parametro sono nella matrice e nella tabella qui sotto.`
+    : `Qui comparirà il riepilogo dell'andamento di <b>Hardness</b> e <b>Resilience</b> per ciascuno dei 6 batch da T0 a T6.`;
+}
+
+const AGING_KPI_DEFS = [
+  { key:"Hardness", tag:"01", title:"Hardness", subtitle:"Durezza" },
+  { key:"Chewiness", tag:"02", title:"Chewiness", subtitle:"Masticabilità" },
+  { key:"Resilience", tag:"03", title:"Resilience", subtitle:"Resilienza" },
+];
+function renderAgingKpi(){
+  const c = document.getElementById('agingKpiCards');
+  c.innerHTML = AGING_KPI_DEFS.map(def=>{
+    const maxV = Math.max(1e-9, ...BATCHES.flatMap(b=>DAYS.map(d=>avg(b.id,d,def.key)||0)));
+    const rowsHtml = BATCHES.map((b,i)=>{
+      const v0=avg(b.id,'T0',def.key), v6=avg(b.id,'T6',def.key), d=pct(v0,v6);
+      return `<div class="kpi-row">
+        <div class="bname" title="${b.name}">${swatch(i)}${b.name}</div>
+        <div class="bars">
+          <div class="track"><div class="fill" style="width:${100*(v0||0)/maxV}%; background:${bColor(i,T0_ALPHA)};"></div></div>
+          <div class="track"><div class="fill" style="width:${100*(v6||0)/maxV}%; background:${bColor(i)};"></div></div>
+        </div>
+        <div class="dval" style="color:${deltaColor(def.key,d)};">${fmtPct(d,1)}</div>
+      </div>`;
+    }).join('');
+    return `<div class="kpi-card">
+      <div class="blob"></div>
+      <div class="kpi-top"><div class="kpi-tag">${def.tag} · T0 → T6</div><div class="kpi-title">${def.title}</div><div class="kpi-subtitle">${def.subtitle}</div></div>
+      <div class="kpi-legend"><span>▬ chiaro = T0</span><span>▬ pieno = T6</span><span style="margin-left:auto;">Δ%</span></div>
+      <div class="kpi-rows">${rowsHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAgingBar(){
+  const anyData = hasAny();
+  setEmpty('agingBarChart', !anyData);
+  const ds = [];
+  ds.push({ label:'T0', data:BATCHES.map(b=>avg(b.id,'T0','Hardness')), backgroundColor:BATCHES.map((_,i)=>bColor(i,T0_ALPHA)), borderRadius:4, borderSkipped:'start' });
+  ds.push({ label:'T6', data:BATCHES.map(b=>avg(b.id,'T6','Hardness')), backgroundColor:BATCHES.map((_,i)=>bColor(i)), borderRadius:4, borderSkipped:'start' });
+  makeChart('agingBarChart', {
+    type:'bar',
+    data:{ labels:BATCHES.map(b=>b.name), datasets:ds },
+    options:{ responsive:true, maintainAspectRatio:false,
+      datasets:{ bar:{ categoryPercentage:0.7, barPercentage:0.92 } },
+      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.dataset.label}: ${fmt(ctx.parsed.y,0)} g` } } },
+      scales: baseScales('Hardness (g)') }
+  });
+}
+
+function renderAgingMatrix(){
+  document.getElementById('agingMatrixHead').innerHTML =
+    `<tr><th class="l">Parametro</th><th class="l">Unità</th>${BATCHES.map((b,i)=>`<th><span class="bcell">${swatch(i)}${b.name}</span></th>`).join('')}</tr>`;
+  document.getElementById('agingMatrixBody').innerHTML = PARAMS.map(p=>`<tr>
+    <td>${LABELS[p]}</td><td class="l muted">${UNITS[p]||'–'}</td>
+    ${BATCHES.map(b=>{ const d=delta(b.id,p); return `<td style="font-weight:700; color:${deltaColor(p,d)};">${fmtPct(d,1)}</td>`; }).join('')}
+  </tr>`).join('');
+}
+
+function renderAgingTable(){
+  const p = document.getElementById('agingTableParam').value, d = DEC[p];
+  document.getElementById('agingStatsTableBody').innerHTML = BATCHES.map((b,i)=>{
+    const s0=stat(b.id,'T0',p), s6=stat(b.id,'T6',p), dp=pct(s0.mean,s6.mean);
+    const da = (s0.mean!=null && s6.mean!=null) ? s6.mean-s0.mean : null;
+    return `<tr>
+      <td><span class="bcell">${swatch(i)}${b.name}</span></td>
+      <td class="muted">${s0.n||'—'}</td><td>${fmt(s0.mean,d)}</td><td class="muted">${fmt(s0.sd,d)}</td><td class="muted">${fmt(s0.cv,1)}</td>
+      <td class="muted">${s6.n||'—'}</td><td>${fmt(s6.mean,d)}</td><td class="muted">${fmt(s6.sd,d)}</td><td class="muted">${fmt(s6.cv,1)}</td>
+      <td>${da==null?'—':(da>0?'+':'')+fmt(da,d)}</td>
+      <td style="font-weight:700; color:${deltaColor(p,dp)};">${fmtPct(dp,1)}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ================= COMPARE TAB ================= */
+const CMP_KPI_DEFS = [
+  { key:"Hardness", tag:"01", title:"Hardness", subtitle:"Durezza", unit:"g",
+    formula:"Hardness = forza di picco (g) della prima compressione.",
+    howMeasured:"La sonda comprime il campione una prima volta e registra la forza massima raggiunta.",
+    meaning:"È la percezione di durezza al primo morso. Valori più bassi = prodotto più morbido." },
+  { key:"Springiness", tag:"02", title:"Springiness", subtitle:"Elasticità", unit:"",
+    formula:"Springiness = tempo (o distanza) di recupero alla 2ª compressione ÷ quello della 1ª.",
+    howMeasured:"Confronta l'altezza recuperata dal campione tra un morso e l'altro.",
+    meaning:"Vicino a 1 indica un prodotto molto elastico che recupera quasi completamente la forma." },
+  { key:"Cohesiveness", tag:"03", title:"Cohesiveness", subtitle:"Coesione", unit:"",
+    formula:"Cohesiveness = area 2ª compressione ÷ area 1ª compressione.",
+    howMeasured:"Confronta il lavoro necessario per comprimere il campione la seconda volta rispetto alla prima.",
+    meaning:"Esprime quanto bene il prodotto mantiene la propria struttura interna sotto stress ripetuto." },
+];
+
+function renderCompare(){
+  const day = document.getElementById('compareDay').value;
+  const ref = document.getElementById('refBatch').value;
+  document.getElementById('compareSub').textContent =
+    `Hardness, Gumminess e Chewiness medie a ${day}. I gap% sono calcolati rispetto a ${bName(ref)}.`;
+  document.getElementById('kpiEyebrow').textContent = `I 3 indicatori chiave — ${day}, gap vs ${bName(ref)}`;
+
+  const barParams = ["Hardness","Gumminess","Chewiness"];
+  setEmpty('barChart', !hasDay(day), `Nessun dato per ${day} — inserisci le repliche nel blocco DATA`);
+  makeChart('barChart', {
+    type:'bar',
+    data:{ labels: barParams.map(p=>`${LABELS[p]} (${p})`),
+      datasets: BATCHES.map((b,i)=>({ label:b.name, data:barParams.map(p=>avg(b.id,day,p)), backgroundColor:bColor(i), borderRadius:4, borderSkipped:'start',
+        borderColor:C.panel, borderWidth:{top:0,left:1,right:1,bottom:0} })) },
+    options:{ responsive:true, maintainAspectRatio:false,
+      datasets:{ bar:{ categoryPercentage:0.8, barPercentage:0.95 } },
+      plugins:{ legend:legendOpts(), tooltip:{ callbacks:{ label:(ctx)=>{
+        const g = pct(avg(ref,day,barParams[ctx.dataIndex]), ctx.parsed.y);
+        return `${ctx.dataset.label}: ${fmt(ctx.parsed.y,0)} g` + (ctx.dataset.label!==bName(ref) && g!=null ? ` (${fmtPct(g,1)} vs ${bName(ref)})` : ''); } } } },
+      scales: baseScales('grammi') }
+  });
+
+  // KPI cards
+  document.getElementById('kpiCards').innerHTML = CMP_KPI_DEFS.map(def=>{
+    const vals = BATCHES.map(b=>avg(b.id,day,def.key));
+    const maxV = Math.max(1e-9, ...vals.map(v=>v||0));
+    const refV = avg(ref,day,def.key);
+    const rowsHtml = BATCHES.map((b,i)=>{
+      const v = vals[i], g = b.id===ref ? null : pct(refV, v);
+      return `<div class="kpi-row">
+        <div class="bname" title="${b.name}">${swatch(i)}${b.name}</div>
+        <div class="bars"><div class="track" style="height:9px;"><div class="fill" style="width:${100*(v||0)/maxV}%; background:${bColor(i)};"></div></div></div>
+        <div class="dval" style="color:${b.id===ref?C.sub:deltaColor(def.key,g)};">${b.id===ref ? 'rif.' : fmtPct(g,1)}</div>
+      </div>`;
+    }).join('');
+    return `<div class="kpi-card">
+      <div class="blob"></div>
+      <div class="kpi-top"><div class="kpi-tag">${def.tag} · KPI · ${day}</div><div class="kpi-title">${def.title}</div><div class="kpi-subtitle">${def.subtitle}</div></div>
+      <div class="kpi-legend"><span>media ${day}</span><span style="margin-left:auto;">gap vs ${bName(ref)}</span></div>
+      <div class="kpi-rows">${rowsHtml}</div>
+    </div>`;
+  }).join('');
+
+  // Deep dives (T0 e T6 per tutti i batch)
+  const dd = document.getElementById('deepDiveContainer');
+  dd.innerHTML = CMP_KPI_DEFS.map(def=>{
+    const d = DEC[def.key];
+    const trs = BATCHES.map((b,i)=>{
+      const s0=stat(b.id,'T0',def.key), s6=stat(b.id,'T6',def.key);
+      return `<tr><td><span class="bcell">${swatch(i)}${b.name}</span></td>
+        <td>${fmt(s0.mean,d)} <span class="meta">± ${fmt(s0.sd,d)} · n=${s0.n}</span></td>
+        <td>${fmt(s6.mean,d)} <span class="meta">± ${fmt(s6.sd,d)} · n=${s6.n}</span></td>
+        <td style="font-weight:700; color:${deltaColor(def.key,pct(s0.mean,s6.mean))};">${fmtPct(pct(s0.mean,s6.mean),1)}</td></tr>`;
+    }).join('');
+    return `<div class="deep-dive">
+      <div>
+        <div class="dd-head"><div class="dd-icon">${def.tag}</div>
+          <div><div class="dd-title">${def.title}</div><div class="dd-subtitle">${def.subtitle}</div></div></div>
+        <div style="margin-bottom:16px;"><div class="dd-label">Come viene calcolato</div>
+          <p class="dd-text">${def.howMeasured}</p><div class="dd-formula">${def.formula}</div></div>
+        <div><div class="dd-label">Cosa significa per il prodotto</div><p class="dd-text">${def.meaning}</p></div>
+      </div>
+      <div class="dd-right">
+        <div class="table-scroll"><table class="dd-table">
+          <thead><tr><th>Batch</th><th>T0 ${def.unit?'('+def.unit+')':''}</th><th>T6 ${def.unit?'('+def.unit+')':''}</th><th>Δ%</th></tr></thead>
+          <tbody>${trs}</tbody>
+        </table></div>
+        <div class="chart-box dd-chart"><canvas id="dd-chart-${def.key}"></canvas></div>
+      </div>
+    </div>`;
+  }).join('');
+  CMP_KPI_DEFS.forEach(def=>{
+    const id = 'dd-chart-'+def.key;
+    if(charts[id]){ charts[id].destroy(); charts[id]=null; }
+    setEmpty(id, !hasAny(), 'In attesa dei dati');
+    makeChart(id, {
+      type:'bar',
+      data:{ labels:BATCHES.map(b=>b.name.replace('Batch ','B')), datasets:[
+        { label:'T0', data:BATCHES.map(b=>avg(b.id,'T0',def.key)), backgroundColor:BATCHES.map((_,i)=>bColor(i,T0_ALPHA)), borderRadius:4, borderSkipped:'start' },
+        { label:'T6', data:BATCHES.map(b=>avg(b.id,'T6',def.key)), backgroundColor:BATCHES.map((_,i)=>bColor(i)), borderRadius:4, borderSkipped:'start' } ] },
+      options:{ responsive:true, maintainAspectRatio:false,
+        datasets:{ bar:{ categoryPercentage:0.75, barPercentage:0.9 } },
+        plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.dataset.label}: ${fmt(ctx.parsed.y,DEC[def.key])} ${def.unit}` } } },
+        scales:{ x:{ ticks:{ font:{family:"JetBrains Mono", size:10}, color:C.sub }, grid:{ display:false } }, y:{ ticks:{ display:false }, grid:{ display:false }, border:{display:false} } } }
+    });
+  });
+
+  // Full stats table
+  document.getElementById('statsTableTitle').textContent = `Tabella statistica completa — ${day}, gap vs ${bName(ref)}`;
+  document.getElementById('statsTableHead').innerHTML =
+    `<tr><th class="l">Parametro</th><th class="l">Unità</th>${BATCHES.map((b,i)=>`<th><span class="bcell">${swatch(i)}${b.name}${b.id===ref?' (rif.)':''}</span></th>`).join('')}</tr>`;
+  document.getElementById('statsTableBody').innerHTML = PARAMS.map(p=>{
+    const refV = avg(ref,day,p), d = DEC[p];
+    return `<tr><td>${LABELS[p]}</td><td class="l muted">${UNITS[p]||'–'}</td>${BATCHES.map(b=>{
+      const s = stat(b.id,day,p), g = b.id===ref ? null : pct(refV, s.mean);
+      return `<td>${fmt(s.mean,d)} <span class="muted">± ${fmt(s.sd,d)}</span>${b.id!==ref && g!=null ? `<br><span style="font-weight:700; color:${deltaColor(p,g)};">(${fmtPct(g,1)})</span>`:''}</td>`;
+    }).join('')}</tr>`;
+  }).join('');
+
+  renderScatter();
+}
+
+function renderScatter(){
+  const p = document.getElementById('paramSelect').value, idx = PARAMS.indexOf(p);
+  const sel = document.getElementById('scatterDay').value;
+  const days = sel==='both' ? DAYS : [sel];
+  const datasets = [];
+  BATCHES.forEach((b,i)=>{
+    const start = (DATA[b.id] && DATA[b.id].firstSample) || 1;
+    days.forEach(day=>{
+      const pts = rows(b.id,day).map((r,k)=>r && r[idx]!=null ? {x:k+start, y:r[idx]} : null).filter(Boolean);
+      datasets.push({ label:`${b.name} ${day}`, data:pts, pointStyle:POINT_STYLES[i],
+        backgroundColor: day==='T0' ? bColor(i,T0_ALPHA) : bColor(i), borderColor: (day==='T0' || LINE_ONLY.includes(POINT_STYLES[i])) ? bColor(i) : C.panel, borderWidth: LINE_ONLY.includes(POINT_STYLES[i]) ? 2 : (day==='T0' ? 1.5 : 1),
+        pointRadius: POINT_STYLES[i]==='star'||POINT_STYLES[i]==='triangle' ? 7 : 6, pointHoverRadius:9 });
+    });
+  });
+  const anyPts = datasets.some(d=>d.data.length);
+  setEmpty('scatterChart', !anyPts);
+  makeChart('scatterChart', {
+    type:'scatter', data:{ datasets },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.dataset.label} · replica ${ctx.parsed.x}: ${fmt(ctx.parsed.y,DEC[p])} ${UNITS[p]}` } } },
+      scales:{ x:{ title:{display:true, text:'replica #', color:C.sub, font:{size:11}}, ticks:{ stepSize:1, font:{size:11}, color:C.sub }, grid:{ color:C.line } },
+        y:{ title:{display:true, text:`${p}${UNITS[p]?' ('+UNITS[p]+')':''}`, color:C.sub, font:{size:11}}, ticks:{ font:{size:11}, color:C.sub }, grid:{ color:C.line } } } }
+  });
+  const shapes = {circle:'●', triangle:'▲', rect:'■', rectRot:'◆', star:'★', crossRot:'✕'};
+  document.getElementById('scatterLegend').innerHTML =
+    BATCHES.map((b,i)=>`<span><span style="color:${bColor(i)}; font-size:14px;">${shapes[POINT_STYLES[i]]}</span>${b.name}</span>`).join('') +
+    `<span style="color:${C.sub}; margin-left:auto;">tinta chiara = T0 · piena = T6</span>`;
+}
+
+/* ================= PROFILE TAB ================= */
+const RADAR_PARAMS = ["Hardness","Springiness","Cohesiveness","Gumminess","Chewiness","Resilience"];
+function renderProfile(){
+  const day = document.getElementById('profileDaySelect').value;
+  const maxes = {};
+  RADAR_PARAMS.forEach(p=>{ maxes[p] = Math.max(0, ...BATCHES.map(b=>avg(b.id,day,p)||0)) || 1; });
+  setEmpty('radarChart', !hasDay(day), `Nessun dato per ${day} — inserisci le repliche nel blocco DATA`);
+  makeChart('radarChart', {
+    type:'radar',
+    data:{ labels: RADAR_PARAMS.map(p=>LABELS[p]),
+      datasets: BATCHES.map((b,i)=>({ label:b.name, data:RADAR_PARAMS.map(p=>100*(avg(b.id,day,p)||0)/maxes[p]),
+        backgroundColor:bColor(i,'14'), borderColor:bColor(i), pointBackgroundColor:bColor(i), pointStyle:POINT_STYLES[i], pointRadius:4, borderWidth:2 })) },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:legendOpts(), tooltip:{ callbacks:{ label:(ctx)=>{
+        const p = RADAR_PARAMS[ctx.dataIndex]; const raw = avg(BATCHES[ctx.datasetIndex].id, day, p);
+        return `${ctx.dataset.label}: ${fmt(raw,DEC_SHORT[p])} ${UNITS[p]} (${fmt(ctx.parsed.r,0)}/100)`; } } } },
+      scales:{ r:{ min:0, max:100, ticks:{ display:false }, grid:{ color:C.line }, angleLines:{ color:C.line },
+        pointLabels:{ font:{family:"JetBrains Mono", size:11}, color:C.ink } } } }
+  });
+  document.getElementById('profileGrid').innerHTML = BATCHES.map((b,i)=>{
+    const html = RADAR_PARAMS.map(p=>{
+      const v = avg(b.id,day,p);
+      return `<div class="profile-row"><div class="plabel">${LABELS[p]}</div>
+        <div class="ptrack"><div class="pfill" style="width:${100*(v||0)/maxes[p]}%; background:${bColor(i)};"></div></div>
+        <div class="pval">${fmt(v,DEC_SHORT[p])}</div></div>`;
+    }).join('');
+    return `<div class="profile-card"><h3>${swatch(i)}${b.name} — ${day}</h3>${b.desc?`<div style="font-size:12px; color:var(--sub); margin:-4px 0 10px;">${b.desc}</div>`:''}${html}</div>`;
+  }).join('');
+}
+
+/* ================= SAMPLES TAB ================= */
+function renderSamples(){
+  const grid = document.getElementById('samplesGrid');
+  grid.innerHTML = '';
+  BATCHES.forEach((b,i)=>DAYS.forEach(day=>{
+    const r = rows(b.id,day), start = (DATA[b.id] && DATA[b.id].firstSample) || 1;
+    const body = r.length
+      ? r.map((x,k)=> x===null ? '' : `<tr><td>${start+k}</td><td>${fmt(x[0],0)}</td><td>${fmt(x[1],3)}</td><td>${fmt(x[2],3)}</td><td>${fmt(x[3],3)}</td><td>${fmt(x[4],0)}</td><td>${fmt(x[5],0)}</td><td>${fmt(x[6],3)}</td></tr>`).join('')
+      : `<tr><td colspan="8" style="text-align:center; color:var(--sub); font-weight:400; padding:18px;">Nessuna replica inserita</td></tr>`;
+    const card = document.createElement('div');
+    card.className = 'card table-scroll';
+    card.innerHTML = `<h2>${swatch(i)}${b.name} · ${day} <span class="n">— repliche valide (n=${validN(b.id,day)} su ${totalN(b.id,day)})</span></h2>
+      ${b.desc?`<div class="sub" style="margin-bottom:10px;">${b.desc}</div>`:''}
+      <table class="dt"><thead><tr><th class="l">#</th><th>Hardness (g)</th><th>Adhes. (g·s)</th><th>Spring.</th><th>Cohes.</th><th>Gumm. (g)</th><th>Chew. (g)</th><th>Resil.</th></tr></thead><tbody>${body}</tbody></table>`;
+    grid.appendChild(card);
+  }));
+  document.getElementById('exclTitle').textContent = EXCLUDED.length
+    ? `${EXCLUDED.length} campion${EXCLUDED.length===1?'e escluso':'i esclusi'} da questa dashboard` : 'Campioni esclusi';
+  document.getElementById('exclTableBody').innerHTML = EXCLUDED.length
+    ? EXCLUDED.map(e=>{ const i=bIndex(e.batch); return `<tr><td style="font-weight:700;"><span class="bcell" style="display:inline-flex; align-items:center; gap:7px;">${i>=0?swatch(i):''}${bName(e.batch)}</span></td><td>${e.day}</td><td>#${e.num}</td><td>${fmt(e.force1,1)}</td><td class="reason">${e.reason}</td></tr>`; }).join('')
+    : `<tr><td colspan="5" style="color:var(--warn-fg2);">Nessun campione escluso finora.</td></tr>`;
+}
+
+/* ================= RENDER ALL ================= */
+function renderAll(){
+  readColors();
+  renderHeader();
+  renderHeroAndProof();
+  renderAgingLine();
+  renderAgingInsight();
+  renderAgingSummary();
+  renderAgingKpi();
+  renderAgingBar();
+  renderAgingMatrix();
+  renderAgingTable();
+  renderCompare();
+  renderProfile();
+  renderSamples();
+}
+renderAll();
+// ridisegna i grafici quando cambia il tema chiaro/scuro
+if(window.matchMedia){ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll); }
+new MutationObserver(renderAll).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+</script>
+</body>
+</html>
