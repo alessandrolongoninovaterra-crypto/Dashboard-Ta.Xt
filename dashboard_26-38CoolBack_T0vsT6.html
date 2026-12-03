@@ -131,7 +131,7 @@
   .hero-stat .txt .lead{font-size:19px; line-height:1.5; color:#f2f0e6; font-weight:500;}
   .hero-stat .txt .lead b{color:#fff;}
 
-  .proof-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px;}
+  .proof-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px;}
   .proof-card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:24px 24px 22px; position:relative; overflow:hidden;}
   .proof-card .ptag{font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--sub); margin-bottom:10px;}
   .proof-card .pnum{font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:700; line-height:1; display:flex; align-items:center; gap:10px;}
@@ -272,7 +272,7 @@
       </div>
     </div>
 
-    <div class="section-divider"><div class="n">1</div><div class="t">L'evidenza in 3 numeri</div><div class="line"></div></div>
+    <div class="section-divider"><div class="n">1</div><div class="t">L'evidenza in 4 numeri</div><div class="line"></div></div>
     <div class="proof-grid" id="proofGrid"></div>
 
     <div class="section-divider"><div class="n">2</div><div class="t">Andamento T0 → T6</div><div class="line"></div></div>
@@ -500,7 +500,7 @@
    ===================================================================== */
 const PROJECT = {
   code: "26-38CoolBack",
-  sourceFiles: "20-38_CoolBack_T0.xlsx",   // aggiungere il file T6
+  sourceFiles: "20-38_CoolBack_T0.xlsx, 20-38_CoolBack_T6.xlsx",
   t6Days: 6,                 // distanza in giorni tra T0 e T6
 };
 
@@ -522,10 +522,10 @@ const DEFAULT_REFERENCE = "B1";
    Ogni replica: [Hardness, Adhesiveness, Springiness, Cohesiveness, Gumminess, Chewiness, Resilience]
    - un singolo valore mancante → null  (es. [1069.8, null, 0.95, 0.59, 636.9, 605.2, 0.29])
    - replica esclusa per intero → null al posto della riga (e aggiungila in EXCLUDED)
-   - firstSample = numero della prima replica nel foglio Excel originale (per la numerazione)
+   - firstSample = numero della prima replica nel foglio Excel originale, per giorno: {T0:1, T6:1} (o un numero unico)
    ===================================================================== */
 const DATA = {
-  B1: { firstSample:1,
+  B1: { firstSample:{T0:1, T6:1},
     T0:[[715.609,-25.921,1.196,0.761,544.808,651.383,0.473],
         [853.963,-2.726,1.305,0.746,637.129,831.615,0.465],
         [668.139,-25.414,0.955,0.755,504.678,481.945,0.476],
@@ -536,8 +536,17 @@ const DATA = {
         [864.779,-4.9,1.271,0.738,638.226,811.079,0.445],
         [696.049,-10.694,0.942,0.785,546.443,514.572,0.51],
         [975.889,-1.139,1.26,0.726,708.565,892.478,0.429]],
-    T6:[] },
-  B2: { firstSample:11,
+    T6:[null,
+        [2289.911,-2.634,0.942,0.451,1033.59,973.758,0.216],
+        [3116.077,-0.161,0.923,0.527,1641.879,1514.909,0.302],
+        [2337.14,-1.209,0.975,0.489,1143.732,1114.593,0.248],
+        [2270.797,-8.031,0.941,0.468,1063.814,1000.596,0.222],
+        [1998.327,-1.498,0.963,0.497,992.918,956.303,0.255],
+        [3580.566,-0.311,0.896,0.526,1882.614,1686.545,0.321],
+        [3071.412,-4.526,0.923,0.485,1488.81,1374.125,0.253],
+        [2801.654,-12.889,0.95,0.473,1324.192,1257.727,0.236],
+        [2306.142,null,0.937,0.5,1152.203,1079.863,0.262]] },
+  B2: { firstSample:{T0:11, T6:11},
     T0:[[780.321,-10.026,1.191,0.745,581.367,692.379,0.466],
         [1001.776,-9.694,1.265,0.718,718.902,909.241,0.433],
         [900.373,-3.868,0.923,0.765,688.473,635.764,0.498],
@@ -548,8 +557,17 @@ const DATA = {
         [899.559,-8.049,0.973,0.727,654.215,636.721,0.442],
         [858.933,-6.832,0.982,0.709,608.996,597.786,0.416],
         [1180.496,-10.007,0.966,0.705,832.431,803.727,0.429]],
-    T6:[] },
-  B3: { firstSample:21,
+    T6:[[2458.859,-2.651,0.892,0.487,1198.386,1069.329,0.249],
+        [1859.265,null,1.192,0.452,840.837,1002.504,0.208],
+        [2116.968,-7.328,0.99,0.503,1065.384,1054.303,0.255],
+        [2320.212,null,0.947,0.549,1273.987,1206.715,0.314],
+        [2086.361,-0.01,0.981,0.332,692.835,679.524,0.261],
+        [2393.188,-1.168,1.293,0.489,1170.857,1514.359,0.245],
+        [2249.167,-0.028,0.938,0.496,1116.39,1046.717,0.255],
+        [2708.453,-0.996,0.935,0.459,1243.288,1162.453,0.218],
+        [2788.805,null,0.889,0.58,1617.2,1437.092,0.348],
+        [2954.469,null,0.905,0.584,1725.654,1562.462,0.341]] },
+  B3: { firstSample:{T0:21, T6:21},
     T0:[[644.101,-18.469,1.214,0.759,488.821,593.238,0.47],
         [901.433,-41.482,0.937,0.726,654.481,613.497,0.433],
         [822.858,-19.784,1.228,0.753,619.939,761.54,0.47],
@@ -560,8 +578,17 @@ const DATA = {
         [783.886,-4.961,0.997,0.741,580.853,578.849,0.457],
         [846.871,-18.234,0.946,0.729,617.346,584.063,0.435],
         [1105.03,-26.937,0.984,0.733,809.847,797.181,0.449]],
-    T6:[] },
-  B4: { firstSample:31,
+    T6:[[1644.919,-2.173,0.963,0.489,805.017,775.518,0.25],
+        [2203.537,null,0.956,0.357,786.421,752.148,0.292],
+        [1809.385,-1.144,0.935,0.483,873.749,816.765,0.233],
+        null,
+        null,
+        [1789.331,-0.043,0.962,0.515,920.718,885.391,0.258],
+        [2105.036,-0.611,0.956,0.576,1212.546,1159.253,0.324],
+        [2076.444,null,0.994,0.531,1102.586,1096.17,0.278],
+        [2458.102,null,0.878,0.59,1449.21,1272.154,0.347],
+        [2436.24,-0.172,0.923,0.516,1257.655,1161.421,0.272]] },
+  B4: { firstSample:{T0:31, T6:31},
     T0:[[817.37,-13.875,0.994,0.756,617.559,613.959,0.467],
         [801.177,-31.264,0.932,0.718,575.465,536.326,0.423],
         [962.532,-24.499,1.197,0.739,711.581,851.908,0.456],
@@ -571,8 +598,17 @@ const DATA = {
         [807.985,-15.235,0.952,0.752,607.365,577.961,0.463],
         [876.656,-3.5,0.96,0.704,617.123,592.274,0.413],
         [900.138,-9.541,0.965,0.732,659.255,636.288,0.451]],
-    T6:[] },
-  B5: { firstSample:40,
+    T6:[[1996.947,-1.465,0.932,0.463,924.213,861.808,0.218],
+        null,
+        [2636.675,null,0.943,0.327,862.275,813.002,0.254],
+        [2059.003,-4.184,0.907,0.505,1039.1,941.956,0.27],
+        [2360.785,-0.005,1.342,0.501,1182.148,1585.974,0.255],
+        [2350.27,-19.803,0.89,0.513,1205.05,1072.219,0.269],
+        [1722.108,-6.129,0.934,0.499,859.968,802.854,0.244],
+        [1987.396,null,1.278,0.508,1010.493,1291.108,0.252],
+        [2056.561,-10.868,0.921,0.544,1118.645,1029.881,0.283],
+        [1893.267,-0.46,0.932,0.47,890.025,829.877,0.231]] },
+  B5: { firstSample:{T0:40, T6:41},
     T0:[[385.005,-12.055,0.999,0.75,288.625,288.329,0.405],
         [326.706,-4.766,0.836,0.759,247.942,207.177,0.411],
         [334.217,-0.104,1.437,0.756,252.813,363.318,0.43],
@@ -584,8 +620,17 @@ const DATA = {
         null,
         null,
         null],
-    T6:[] },
-  B6: { firstSample:48,
+    T6:[null,
+        [706.035,-0.087,1.004,0.345,243.719,244.713,0.236],
+        [920.393,-0.38,0.889,0.57,524.245,466.305,0.314],
+        [1222.749,-0.001,0.974,0.416,508.703,495.561,0.439],
+        [1133.517,null,1.086,0.563,637.711,692.782,0.275],
+        null,
+        [1021.74,-4.454,0.9,0.648,662.033,596.012,0.359],
+        null,
+        null,
+        [1270.955,-1.028,0.921,0.54,686.171,632.008,0.257]] },
+  B6: { firstSample:{T0:48, T6:51},
     T0:[[534.644,-31.64,0.992,0.793,423.743,420.54,0.499],
         [488.481,-3.471,0.996,0.798,389.6,387.866,0.473],
         [420.599,-52.637,0.943,0.793,333.675,314.726,0.484],
@@ -596,7 +641,16 @@ const DATA = {
         [703.054,-18.316,0.999,0.765,537.835,537.288,0.481],
         null,
         [419.378,-22.768,0.961,0.768,322.148,309.648,0.453]],
-    T6:[] },
+    T6:[[2514.577,-0.72,0.913,0.535,1345.918,1228.773,0.308],
+        [1113.243,-0.096,0.957,0.538,599.117,573.512,0.273],
+        [1002.321,null,1.002,0.61,611.524,612.593,0.338],
+        [1602.611,-0.021,1.139,0.363,580.959,661.678,0.298],
+        [1340.45,-24.891,0.926,0.559,749.287,693.691,0.274],
+        null,
+        [1881.408,-49.524,0.901,0.537,1011.145,910.608,0.273],
+        [1475.775,-21.886,0.928,0.608,897.178,832.604,0.357],
+        [1511.291,null,1.058,0.652,985.801,1042.674,0.374],
+        [1243.756,null,1.053,0.641,797.359,839.457,0.366]] },
 };
 
 // Repliche escluse (fuori dai calcoli): { batch:"B1", day:"T0", num:7, force1:1010.7, reason:"..." }
@@ -606,10 +660,20 @@ const EXCLUDED = [
   { batch:"B5", day:"T0", num:"—", force1:null, reason:"Campione anomalo — campione mancante, non presente nel file di acquisizione." },
   { batch:"B5", day:"T0", num:"—", force1:null, reason:"Campione anomalo — campione mancante, non presente nel file di acquisizione." },
   { batch:"B5", day:"T0", num:"—", force1:null, reason:"Campione anomalo — campione mancante, non presente nel file di acquisizione." },
+  { batch:"B1", day:"T6", num:1,  force1:1818.911, reason:"Area-FT 2:3 fuori scala (12.377 contro ~3.000–7.000 del batch), Area-FT 4:6 e Time-diff. 4:5 mancanti, parametri derivati non calcolati, Resilience anomala (0,977) — curva di compressione incompleta." },
+  { batch:"B3", day:"T6", num:24, force1:1646.287, reason:"Springiness = 0 e Time-diff. 4:5 = 0, Area-FT 2:3/4:6 e tutti i parametri derivati mancanti — 2° ciclo non acquisito, curva incompleta." },
+  { batch:"B4", day:"T6", num:32, force1:2071.852, reason:"Springiness = 0 e Time-diff. 4:5 = 0, Area-FT 2:3/4:6 e tutti i parametri derivati mancanti — 2° ciclo non acquisito, curva incompleta." },
+  { batch:"B5", day:"T6", num:41, force1:1221.015, reason:"Springiness = 0 e Time-diff. 4:5 = 0, Area-FT 2:3/4:6 e tutti i parametri derivati mancanti — 2° ciclo non acquisito, curva incompleta." },
+  { batch:"B5", day:"T6", num:46, force1:421.694,  reason:"Springiness = 0 e Time-diff. 4:5 = 0, Area-FT 2:3/4:6 e tutti i parametri derivati mancanti — 2° ciclo non acquisito, curva incompleta." },
+  { batch:"B5", day:"T6", num:48, force1:998.046,  reason:"Springiness = 0 e Time-diff. 4:5 = 0, Area-FT 2:3/4:6 e tutti i parametri derivati mancanti — 2° ciclo non acquisito, curva incompleta." },
+  { batch:"B5", day:"T6", num:49, force1:1053.177, reason:"Springiness = 0 e Time-diff. 4:5 = 0, Area-FT 2:3/4:6 e tutti i parametri derivati mancanti — 2° ciclo non acquisito, curva incompleta." },
+  { batch:"B3", day:"T6", num:25, force1:1901.316, reason:"Area-FT 1:2 pari a circa metà del normale rispetto alla forza di picco (rapporto 2,8 contro ~6 delle altre repliche): 1ª compressione anomala, con Cohesiveness (0,738), Resilience (0,505) e Springiness (0,825) fuori range — probabile contatto ritardato o campione spostato." },
+  { batch:"B6", day:"T6", num:56, force1:871.673,  reason:"Area-FT 1:2 pari a circa metà del normale rispetto alla forza di picco (rapporto 2,8 contro ~5–6): stesso schema di B3 #25, con Springiness 1,460, Time-diff. 4:5 = 15,5 s, Cohesiveness 0,723 e Resilience 0,444 fuori range." },
 ];
 
 // Valori da verificare (restano nei calcoli, evidenziati nelle tabelle): { batch, day, num, param, value, reason }
 const SPRING_NOTE = "Springiness > 1 (Time-diff. 4:5 ≥ 11,5 s contro ~9,5–10 s) — probabile errore di rilevamento del 2° ciclo; gonfia anche la Chewiness.";
+const COH_NOTE = "Cohesiveness molto bassa: lavoro della 2ª compressione (Area-FT 4:6) ridotto rispetto alla 1ª — possibile rottura della mollica al primo morso. A T6 accade in 5 batch su 6, quindi è plausibile che sia un comportamento reale del prodotto raffermo: mantenuto nei calcoli.";
 const FLAGGED = [
   { batch:"B1", day:"T0", num:1,  param:"Springiness", value:1.196, reason:SPRING_NOTE },
   { batch:"B1", day:"T0", num:2,  param:"Springiness", value:1.305, reason:SPRING_NOTE },
@@ -627,6 +691,17 @@ const FLAGGED = [
   { batch:"B2", day:"T0", num:20, param:"Hardness", value:1180.496, reason:"Hardness fuori dall'intervallo interquartile del batch (z = +2,2 rispetto a una media di 893 g) — campione più duro, da verificare." },
   { batch:"B4", day:"T0", num:35, param:"Hardness", value:1380.689, reason:"Insieme alla #36, ~60% più duro delle altre 7 repliche del batch (807–963 g): porta il CV% di Hardness del Batch 4 al 23,6% — verificare campionamento/posizione nel prodotto." },
   { batch:"B4", day:"T0", num:36, param:"Hardness", value:1341.334, reason:"Vedi #35 — seconda replica molto più dura del resto del batch." },
+  { batch:"B2", day:"T6", num:12, param:"Springiness", value:1.192, reason:SPRING_NOTE },
+  { batch:"B2", day:"T6", num:16, param:"Springiness", value:1.293, reason:SPRING_NOTE },
+  { batch:"B4", day:"T6", num:35, param:"Springiness", value:1.342, reason:SPRING_NOTE },
+  { batch:"B4", day:"T6", num:38, param:"Springiness", value:1.278, reason:SPRING_NOTE },
+  { batch:"B6", day:"T6", num:54, param:"Springiness", value:1.139, reason:SPRING_NOTE },
+  { batch:"B2", day:"T6", num:15, param:"Cohesiveness", value:0.332, reason:COH_NOTE },
+  { batch:"B3", day:"T6", num:22, param:"Cohesiveness", value:0.357, reason:COH_NOTE },
+  { batch:"B4", day:"T6", num:33, param:"Cohesiveness", value:0.327, reason:COH_NOTE },
+  { batch:"B5", day:"T6", num:42, param:"Cohesiveness", value:0.345, reason:COH_NOTE },
+  { batch:"B6", day:"T6", num:54, param:"Cohesiveness", value:0.363, reason:COH_NOTE },
+  { batch:"B6", day:"T6", num:51, param:"Hardness", value:2514.577, reason:"Hardness fuori range nel batch (z = +2,2; altre repliche 1.002–1.881 g) — campione più duro, da verificare." },
 ];
 
 /* ===================================================================== */
@@ -652,6 +727,7 @@ const T0_ALPHA = '66';
 
 function fmt(v,d){ if(v===null||v===undefined||!isFinite(v)) return '—'; d=d===undefined?2:d; return Number(v).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}); }
 function fmtPct(v,d){ if(v==null||!isFinite(v)) return '—'; d=d===undefined?1:d; return (v>0?'+':v<0?'−':'')+fmt(Math.abs(v),d)+'%'; }
+function firstNum(bid, day){ const f = DATA[bid] && DATA[bid].firstSample; return f==null ? 1 : (typeof f==='number' ? f : (f[day] || 1)); }
 function rows(bid, day){ return (DATA[bid] && DATA[bid][day]) || []; }
 function colVals(r, idx){ return r.filter(x=>x!==null && x!==undefined).map(x=>x[idx]).filter(v=>v!==null && v!==undefined && isFinite(v)); }
 function mean(a){ return a.length ? a.reduce((s,v)=>s+v,0)/a.length : null; }
@@ -681,6 +757,7 @@ function best(fn, dir){ // dir: 'min' | 'max'
 // colore per Δ: aumento di durezza = peggio (up), calo = meglio (down); per Resilience invertito
 function deltaColor(param, d){
   if(d==null) return C.sub;
+  if(param==='Adhesiveness') return C.ink;   // valori negativi: la direzione non è "meglio/peggio" in modo univoco
   const higherIsWorse = !["Resilience","Springiness","Cohesiveness"].includes(param);
   return (d>0) === higherIsWorse ? C.up : C.down;
 }
@@ -862,14 +939,16 @@ function renderHeader(){
 function renderHeroAndProof(){
   const numEl = document.getElementById('heroStatNum'), txtEl = document.getElementById('heroStatText');
   const softestT6 = best(id=>avg(id,'T6','Hardness'), 'min');
+  const hardestT6 = best(id=>avg(id,'T6','Hardness'), 'max');
   const leastHard = best(id=>delta(id,'Hardness'), 'min');
-  if(leastHard){
-    const d = leastHard.v, i = bIndex(leastHard.b.id);
-    numEl.innerHTML = `<span class="sign">${d<0?'−':'+'}</span>${fmt(Math.abs(d),0)}%`;
-    const worst = best(id=>delta(id,'Hardness'), 'max');
-    txtEl.innerHTML = `<b>${leastHard.b.name}</b> è il batch che si indurisce meno da T0 a T6: Hardness da
-      <b>${fmt(avg(leastHard.b.id,'T0','Hardness'),0)} g</b> a <b>${fmt(avg(leastHard.b.id,'T6','Hardness'),0)} g</b>` +
-      (worst && worst.b.id!==leastHard.b.id ? ` — contro il ${fmtPct(worst.v,0)} di <b>${worst.b.name}</b>, il batch che invecchia peggio.` : '.');
+  const leastAbs  = best(id=>{ const a=avg(id,'T0','Hardness'), b=avg(id,'T6','Hardness'); return a!=null&&b!=null ? b-a : null; }, 'min');
+  if(softestT6 && hardestT6 && softestT6.b.id!==hardestT6.b.id && leastHard){
+    const g = pct(hardestT6.v, softestT6.v), c6 = compareBatches('T6','Hardness'), pr = c6.pair(softestT6.b.id, hardestT6.b.id);
+    numEl.innerHTML = `<span class="sign">−</span>${fmt(Math.abs(g),0)}%`;
+    txtEl.innerHTML = `Dopo ${PROJECT.t6Days} giorni <b>${softestT6.b.name}</b> resta il più morbido: <b>${fmt(softestT6.v,0)} g</b> contro
+      <b>${fmt(hardestT6.v,0)} g</b> di <b>${hardestT6.b.name}</b>${pr && pr.padj<ALPHA ? ` (p<sub>Holm</sub> ${fmtP(pr.padj)})` : ''}.
+      Tutti i batch si induriscono in modo significativo; in percentuale il più stabile è <b>${leastHard.b.name}</b> (${fmtPct(leastHard.v,0)}),
+      in grammi <b>${leastAbs ? leastAbs.b.name : '—'}</b> (+${leastAbs ? fmt(leastAbs.v,0) : '—'} g).`;
   } else if(hasDay('T0')){
     const soft = best(id=>avg(id,'T0','Hardness'),'min'), hard = best(id=>avg(id,'T0','Hardness'),'max');
     const gap = pct(hard.v, soft.v);
@@ -878,17 +957,19 @@ function renderHeroAndProof(){
       <b>${hard.b.name}</b> (${fmt(hard.v,0)} g) il più duro. Il confronto sull'invecchiamento comparirà con i dati di <b>T6</b>.`;
   } else {
     numEl.textContent = '—';
-    txtEl.innerHTML = `Il dato chiave comparirà qui: il <b>batch che si indurisce meno</b> tra T0 e T6 (Δ% di Hardness), confrontato con quello che invecchia peggio.`;
+    txtEl.innerHTML = `Il dato chiave comparirà qui: il <b>batch più morbido a T6</b> e quanto si è indurito ciascun batch tra T0 e T6.`;
   }
 
   const lowRes = best(id=>{ const d=delta(id,'Resilience'); return d==null?null:-d; }, 'min'); // calo più piccolo
   const cards = [
     { tag:'Batch più morbido a T6', item:softestT6, val: softestT6 ? fmt(softestT6.v,0) : '—', unit:'g',
       desc: softestT6 ? `Hardness media a T6 più bassa tra i 6 batch. A T0 era ${fmt(avg(softestT6.b.id,'T0','Hardness'),0)} g.` : 'Hardness media più bassa al giorno T6.' },
-    { tag:'Minor indurimento T0→T6', item:leastHard, val: leastHard ? fmtPct(leastHard.v,1) : '—', unit:'',
-      desc: leastHard ? `Aumento percentuale di Hardness più contenuto (${fmt(avg(leastHard.b.id,'T6','Hardness')-avg(leastHard.b.id,'T0','Hardness'),0)} g in valore assoluto).` : 'Δ% di Hardness più basso da T0 a T6.' },
+    { tag:'Minor indurimento in %', item:leastHard, val: leastHard ? fmtPct(leastHard.v,0) : '—', unit:'',
+      desc: leastHard ? `Aumento percentuale di Hardness più contenuto, ma partendo da ${fmt(avg(leastHard.b.id,'T0','Hardness'),0)} g a T0: a T6 è a ${fmt(avg(leastHard.b.id,'T6','Hardness'),0)} g.` : 'Δ% di Hardness più basso da T0 a T6.' },
+    { tag:'Minor indurimento in grammi', item:leastAbs, val: leastAbs ? '+'+fmt(leastAbs.v,0) : '—', unit:'g',
+      desc: leastAbs ? `Aumento assoluto di Hardness più piccolo (da ${fmt(avg(leastAbs.b.id,'T0','Hardness'),0)} a ${fmt(avg(leastAbs.b.id,'T6','Hardness'),0)} g) — è ciò che si percepisce al morso.` : 'Aumento di Hardness in grammi più basso.' },
     { tag:'Resilienza meglio mantenuta', item:lowRes, val: lowRes ? fmtPct(delta(lowRes.b.id,'Resilience'),1) : '—', unit:'',
-      desc: lowRes ? `Variazione di Resilience da ${fmt(avg(lowRes.b.id,'T0','Resilience'),3)} a ${fmt(avg(lowRes.b.id,'T6','Resilience'),3)}: miglior recupero elastico dopo l'invecchiamento.` : 'Calo di Resilience più contenuto da T0 a T6.' },
+      desc: lowRes ? `Variazione di Resilience da ${fmt(avg(lowRes.b.id,'T0','Resilience'),3)} a ${fmt(avg(lowRes.b.id,'T6','Resilience'),3)}: il calo più contenuto.` : 'Calo di Resilience più contenuto da T0 a T6.' },
   ];
   document.getElementById('proofGrid').innerHTML = cards.map(c=>`
     <div class="proof-card">
@@ -945,7 +1026,13 @@ function renderAgingInsight(){
   const first = list[0], last = list[list.length-1];
   const softest = best(id=>avg(id,'T6','Hardness'),'min');
   const resList = batchesWith(id=>delta(id,'Resilience')).map(b=>({b, d:delta(b.id,'Resilience')})).sort((a,b)=>b.d-a.d);
-  let txt = `Classifica per indurimento T0→T6 (Hardness, dal migliore al peggiore): ${rank}.`;
+  const allSig = list.every(x=>{ const w=agingTest(x.b.id,'Hardness'); return w && w.p<ALPHA; });
+  const absList = list.map(x=>({b:x.b, a:avg(x.b.id,'T6','Hardness')-avg(x.b.id,'T0','Hardness')})).sort((a,b)=>a.a-b.a);
+  const c6 = compareBatches('T6','Hardness');
+  let txt = (allSig ? `Tutti i batch si induriscono in modo significativo da T0 a T6 (t di Welch, p &lt; 0,05). ` : '') +
+    `Classifica per indurimento in percentuale (dal migliore al peggiore): ${rank}.` +
+    ` In grammi la classifica cambia: ${absList.map((x,k)=>`${k+1}. <b>${x.b.name}</b> +${fmt(x.a,0)} g`).join(' · ')} — una percentuale alta su una base bassa può corrispondere a pochi grammi.`;
+  if(c6.sets.length>1) txt += ` A T6 i gruppi statistici di Hardness sono: ${c6.sets.map((S,k)=>`<b>${String.fromCharCode(97+k)}</b> = ${S.map(shortName).join(' · ')}`).join(' &nbsp;|&nbsp; ')}.`;
   if(list.length>1) txt += ` Tra il batch più stabile (<b>${first.b.name}</b>) e quello che invecchia di più (<b>${last.b.name}</b>) ci sono
     <b>${fmt(last.d-first.d,1)} punti percentuali</b> di differenza.`;
   if(softest) txt += ` In valore assoluto, a T6 il batch più morbido è <b>${softest.b.name}</b> (${fmt(softest.v,0)} g)` +
@@ -1241,7 +1328,7 @@ function renderScatter(){
   BATCHES.forEach((b,i)=>{
     days.forEach(day=>{
       const off = days.length>1 ? (day==='T0' ? -0.18 : 0.18) : 0;
-      const start=(DATA[b.id] && DATA[b.id].firstSample) || 1;
+      const start=firstNum(b.id,day);
       const pts = rows(b.id,day).map((r,k)=>r && r[idx]!=null ? {x:i+1+off+jit(k), y:r[idx], n:start+k} : null).filter(Boolean);
       datasets.push({ label:`${b.name} ${day}`, data:pts, pointStyle:POINT_STYLES[i],
         backgroundColor: day==='T0' && days.length>1 ? bColor(i,T0_ALPHA) : bColor(i),
@@ -1307,7 +1394,7 @@ function renderSamples(){
   const grid = document.getElementById('samplesGrid');
   grid.innerHTML = '';
   BATCHES.forEach((b,i)=>DAYS.forEach(day=>{
-    const r = rows(b.id,day), start = (DATA[b.id] && DATA[b.id].firstSample) || 1;
+    const r = rows(b.id,day), start = firstNum(b.id,day);
     const body = r.length
       ? r.map((x,k)=>{
           if(x===null) return '';
