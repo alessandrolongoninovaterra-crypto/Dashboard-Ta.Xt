@@ -218,6 +218,26 @@
   .verdict{display:inline-block; padding:2px 8px; border-radius:100px; font-size:10.5px; font-weight:700;}
   .verdict.yes{background:var(--pill-bg); color:var(--pill-fg);}
   .verdict.no{background:var(--track); color:var(--sub);}
+  .focus-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:16px; margin-top:6px;}
+  .focus-panel{border:1px solid var(--line); border-radius:14px; padding:22px 24px; background:var(--soft); position:relative; overflow:hidden;}
+  .focus-panel .fp-bar{position:absolute; left:0; top:0; bottom:0; width:5px;}
+  .focus-panel .fp-name{font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:700; display:flex; align-items:center; gap:8px;}
+  .focus-panel .fp-n{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--sub); margin-top:2px;}
+  .focus-panel .fp-big{font-family:'Space Grotesk',sans-serif; font-size:clamp(36px,5vw,52px); font-weight:700; line-height:1; margin-top:14px;}
+  .focus-panel .fp-big-sub{font-size:13px; color:var(--sub); margin-top:6px;}
+  .focus-panel .fp-big-sub b{color:var(--ink);}
+  .fp-rows{margin-top:16px; display:flex; flex-direction:column; gap:7px;}
+  .fp-row{display:grid; grid-template-columns:110px 1fr auto; gap:10px; align-items:baseline; font-size:12.5px; border-top:1px solid var(--line); padding-top:7px;}
+  .fp-row .k{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--sub);}
+  .fp-row .ci{font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--sub); text-align:right;}
+  .fp-row .v{font-family:'JetBrains Mono',monospace; font-weight:700;}
+  table.dt.forest td{vertical-align:middle;}
+  .fbox{position:relative; height:22px; min-width:240px;}
+  .fbox .zero{position:absolute; top:0; bottom:0; border-left:1.5px dashed var(--sub); opacity:.6;}
+  .fbox .ci{position:absolute; top:9px; height:4px; border-radius:2px;}
+  .fbox .pt{position:absolute; top:5px; width:12px; height:12px; border-radius:50%; margin-left:-6px; border:2px solid var(--panel);}
+  tr.dim td{opacity:.55;}
+  tr.focus td:first-child{font-weight:800;}
   table.dt td.flag{background:var(--warn-bg); color:var(--warn-fg); font-weight:700; cursor:help;}
 
   footer{padding:24px 40px 40px; border-top:1px solid var(--line); margin-top:20px; font-size:11.5px; color:var(--sub); font-family:'JetBrains Mono',monospace; max-width:1180px; margin-left:auto; margin-right:auto;}
@@ -241,8 +261,8 @@
     <div class="name">CoolBack <span>Texture Report · 26-38</span></div>
   </div>
   <nav class="tabs" id="tabNav">
-    <button data-tab="compare" class="active">Confronto Batch</button>
-    <button data-tab="aging">Invecchiamento T0→T6</button>
+    <button data-tab="aging" class="active">Invecchiamento T0→T6</button>
+    <button data-tab="compare">Confronto Batch</button>
     <button data-tab="profile">Profilo texture</button>
     <button data-tab="samples">Campioni &amp; anomalie</button>
   </nav>
@@ -262,7 +282,7 @@
   <div id="emptyBanner" class="empty-banner" style="display:none; margin-bottom:24px;"></div>
 
   <!-- ============ PAGE: AGING (T0 → T6) ============ -->
-  <div class="page" id="page-aging">
+  <div class="page active" id="page-aging">
 
     <div class="hero-stat">
       <div class="num" id="heroStatNum">—</div>
@@ -275,7 +295,43 @@
     <div class="section-divider"><div class="n">1</div><div class="t">L'evidenza in 4 numeri</div><div class="line"></div></div>
     <div class="proof-grid" id="proofGrid"></div>
 
-    <div class="section-divider"><div class="n">2</div><div class="t">Andamento T0 → T6</div><div class="line"></div></div>
+    <div class="section-divider"><div class="n">2</div><div class="t">KPI di invecchiamento — Δ T0 → T6</div><div class="line"></div></div>
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:4px;">
+        <h2 style="margin:0;" id="focusTitle">Focus: Batch 1 vs Batch 5</h2>
+        <div class="controls">
+          <label for="focusA">Confronta</label>
+          <select class="param-select" id="focusA"></select>
+          <label for="focusB">con</label>
+          <select class="param-select" id="focusB"></select>
+        </div>
+      </div>
+      <div class="sub">Delta di invecchiamento da T0 a T6 per ciascun KPI, con intervallo di confidenza al 95%. Sotto: l'invecchiamento dei due batch è diverso?</div>
+      <div class="focus-grid" id="focusGrid"></div>
+      <div class="table-scroll" style="margin-top:22px;">
+        <table class="dt">
+          <thead id="focusHead"></thead>
+          <tbody id="focusBody"></tbody>
+        </table>
+      </div>
+      <div class="note-box" style="margin-top:16px;" id="focusNote"></div>
+    </div>
+
+    <div class="card table-scroll">
+      <div class="flex-between">
+        <div>
+          <h2 style="margin:0;" id="forestTitle">Δ% T0 → T6 di tutti i batch</h2>
+          <div class="sub" style="margin:2px 0 0;">Barra = intervallo di confidenza 95% della variazione · punto = stima · linea tratteggiata = nessuna variazione</div>
+        </div>
+        <select class="param-select" id="kpiParam" aria-label="KPI"></select>
+      </div>
+      <table class="dt forest">
+        <thead><tr><th class="l">Batch</th><th>T0</th><th>T6</th><th>Δ</th><th>IC 95% Δ</th><th>Δ%</th><th>IC 95% Δ%</th><th class="l" style="min-width:260px;">Δ% con IC 95%</th><th>p</th></tr></thead>
+        <tbody id="forestBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-divider"><div class="n">3</div><div class="t">Andamento T0 → T6</div><div class="line"></div></div>
     <div class="card">
       <div class="flex-between" style="margin-bottom:4px;">
         <h2 style="margin:0;" id="agingLineTitle">Hardness T0 → T6 — tutti i batch</h2>
@@ -290,7 +346,7 @@
       <p id="agingInsightText"></p>
     </div>
 
-    <div class="section-divider"><div class="n">3</div><div class="t">Dettaglio di supporto</div><div class="line"></div></div>
+    <div class="section-divider"><div class="n">4</div><div class="t">Dettaglio di supporto</div><div class="line"></div></div>
 
     <div class="card">
       <div class="flex-between">
@@ -338,7 +394,7 @@
   </div>
 
   <!-- ============ PAGE: COMPARE ============ -->
-  <div class="page active" id="page-compare">
+  <div class="page" id="page-compare">
     <div class="card" style="padding:20px 28px;">
       <div class="flex-between" style="margin-bottom:0;">
         <div>
@@ -516,6 +572,9 @@ const BATCHES = [
 
 // Batch usato come base per i gap% nella scheda "Confronto Batch"
 const DEFAULT_REFERENCE = "B1";
+
+// Batch messi a confronto nel focus KPI di invecchiamento
+const FOCUS_BATCHES = ["B1","B5"];
 
 /* =====================================================================
    DATI — da inserire
@@ -838,6 +897,33 @@ function compareBatches(day, param){
     pair(a,b){ return pairs.find(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a)) || null; } };
   _cmpCache[key]=res; return res;
 }
+function tinv975(df){ let lo=0, hi=100; for(let i=0;i<200;i++){ const m=(lo+hi)/2; if(pT2(m,df)>0.05) lo=m; else hi=m; } return (lo+hi)/2; }
+function satt(terms){ // terms: [[varianza della media, n], ...]
+  const v=terms.reduce((s,t)=>s+t[0],0); return { se:Math.sqrt(v), df: v*v/terms.reduce((s,[x,n])=>s+x*x/(n-1),0) };
+}
+// Delta di invecchiamento T0→T6: assoluto (Welch) e percentuale (rapporto delle medie, IC su scala log col metodo delta)
+function agingKpi(bid, param){
+  const idx=PARAMS.indexOf(param);
+  const a=colVals(rows(bid,'T0'),idx), b=colVals(rows(bid,'T6'),idx);
+  if(a.length<2 || b.length<2) return null;
+  const m0=mean(a), m6=mean(b), v0=sdv(a)**2/a.length, v6=sdv(b)**2/b.length;
+  const A=satt([[v0,a.length],[v6,b.length]]), tA=tinv975(A.df);
+  const res={ m0, m6, n0:a.length, n6:b.length, d:m6-m0, dlo:m6-m0-tA*A.se, dhi:m6-m0+tA*A.se, p:pT2(Math.abs((m6-m0)/A.se),A.df),
+    abs:[[v0,a.length],[v6,b.length]] };
+  if(m0>0 && m6>0){
+    const l0=v0/(m0*m0), l6=v6/(m6*m6), L=satt([[l0,a.length],[l6,b.length]]), tL=tinv975(L.df), lr=Math.log(m6/m0);
+    Object.assign(res, { pc:(m6/m0-1)*100, pclo:(Math.exp(lr-tL*L.se)-1)*100, pchi:(Math.exp(lr+tL*L.se)-1)*100, lr, rel:[[l0,a.length],[l6,b.length]] });
+  }
+  return res;
+}
+// L'invecchiamento di due batch è diverso? (differenza dei Δ assoluti e rapporto dei Δ relativi)
+function agingDiff(b1, b2, param){
+  const A=agingKpi(b1,param), B=agingKpi(b2,param); if(!A || !B) return null;
+  const S=satt([...A.abs,...B.abs]), dAbs=A.d-B.d;
+  const out={ A, B, dAbs, pAbs:pT2(Math.abs(dAbs/S.se),S.df) };
+  if(A.rel && B.rel){ const L=satt([...A.rel,...B.rel]), dl=A.lr-B.lr; out.ratio=Math.exp(dl); out.pRel=pT2(Math.abs(dl/L.se),L.df); out.dpp=A.pc-B.pc; }
+  return out;
+}
 function agingTest(bid, param){
   const idx=PARAMS.indexOf(param);
   return welch(colVals(rows(bid,'T0'),idx), colVals(rows(bid,'T6'),idx));
@@ -909,6 +995,10 @@ fillSelect('agingParamSelect', paramOpts, 'Hardness');
 fillSelect('agingTableParam', paramOpts, 'Hardness');
 fillSelect('paramSelect', paramOpts, 'Hardness');
 fillSelect('pairParam', paramOpts, 'Hardness');
+const KPI_PARAMS = ["Hardness","Chewiness","Gumminess","Cohesiveness","Springiness","Resilience"];
+fillSelect('kpiParam', KPI_PARAMS.map(p=>({v:p, t:LABELS[p]+' ('+p+')'})), 'Hardness');
+fillSelect('focusA', BATCHES.map(b=>({v:b.id, t:b.name})), FOCUS_BATCHES[0]);
+fillSelect('focusB', BATCHES.map(b=>({v:b.id, t:b.name})), FOCUS_BATCHES[1]);
 fillSelect('refBatch', BATCHES.map(b=>({v:b.id, t:b.name})), DEFAULT_REFERENCE);
 
 document.getElementById('agingParamSelect').addEventListener('change', renderAgingLine);
@@ -916,6 +1006,9 @@ document.getElementById('agingTableParam').addEventListener('change', renderAgin
 document.getElementById('paramSelect').addEventListener('change', renderScatter);
 document.getElementById('scatterDay').addEventListener('change', renderScatter);
 document.getElementById('pairParam').addEventListener('change', renderPairMatrix);
+document.getElementById('kpiParam').addEventListener('change', renderForest);
+document.getElementById('focusA').addEventListener('change', ()=>{ renderFocus(); renderForest(); });
+document.getElementById('focusB').addEventListener('change', ()=>{ renderFocus(); renderForest(); });
 document.getElementById('compareDay').addEventListener('change', renderCompare);
 document.getElementById('refBatch').addEventListener('change', renderCompare);
 document.getElementById('profileDaySelect').addEventListener('change', renderProfile);
@@ -977,6 +1070,81 @@ function renderHeroAndProof(){
       <div class="pnum">${c.item ? swatch(bIndex(c.item.b.id)) : ''}${c.val}${c.unit?`<span class="unit">${c.unit}</span>`:''}</div>
       <div class="pdesc">${c.item ? `<b>${c.item.b.name}</b> — ` : ''}${c.desc}</div>
     </div>`).join('');
+}
+
+const FOCUS_KPIS = ["Hardness","Chewiness","Cohesiveness","Springiness","Resilience"];
+function fmtU(v,p){ return v==null ? '—' : (v>0?'+':v<0?'−':'')+fmt(Math.abs(v),DEC_SHORT[p])+(UNITS[p]?' '+UNITS[p]:''); }
+function renderFocus(){
+  const a=document.getElementById('focusA').value, b=document.getElementById('focusB').value;
+  document.getElementById('focusTitle').textContent = `Focus: ${bName(a)} vs ${bName(b)}`;
+  const panel = (id)=>{
+    const i=bIndex(id), H=agingKpi(id,'Hardness');
+    const rowsHtml = FOCUS_KPIS.slice(1).map(p=>{ const k=agingKpi(id,p);
+      return `<div class="fp-row"><span class="k">${LABELS[p]}</span><span class="v" style="color:${deltaColor(p,k&&k.pc)};">${k&&k.pc!=null?fmtPct(k.pc,1):'—'} <span style="font-weight:400; color:var(--sub);">${k?stars(k.p):''}</span></span><span class="ci">${k&&k.pc!=null?`IC [${fmtPct(k.pclo,0)} ; ${fmtPct(k.pchi,0)}]`:''}</span></div>`; }).join('');
+    return `<div class="focus-panel"><div class="fp-bar" style="background:${bColor(i)};"></div>
+      <div class="fp-name">${swatch(i)}${bName(id)}</div>
+      <div class="fp-n">n = ${validN(id,'T0')} (T0) · ${validN(id,'T6')} (T6) repliche valide</div>
+      <div class="fp-big" style="color:${H?deltaColor('Hardness',H.pc):C.ink};">${H&&H.pc!=null?fmtPct(H.pc,0):'—'}</div>
+      <div class="fp-big-sub">Δ Hardness T0 → T6 · <b>${H?fmtU(H.d,'Hardness'):'—'}</b> (da ${H?fmt(H.m0,0):'—'} a ${H?fmt(H.m6,0):'—'} g)${H&&H.pc!=null?` · IC 95% [${fmtPct(H.pclo,0)} ; ${fmtPct(H.pchi,0)}]`:''}</div>
+      <div class="fp-rows">${rowsHtml}</div></div>`;
+  };
+  document.getElementById('focusGrid').innerHTML = panel(a) + panel(b);
+  document.getElementById('focusHead').innerHTML = `<tr><th class="l">KPI</th>
+    <th><span class="bcell">${swatch(bIndex(a))}Δ ${shortName(a)}</span></th><th><span class="bcell">${swatch(bIndex(b))}Δ ${shortName(b)}</span></th>
+    <th>Differenza Δ</th><th>p</th><th><span class="bcell">${swatch(bIndex(a))}Δ% ${shortName(a)}</span></th><th><span class="bcell">${swatch(bIndex(b))}Δ% ${shortName(b)}</span></th>
+    <th>Differenza Δ%</th><th>p</th><th class="l">Esito</th></tr>`;
+  const verdicts=[];
+  document.getElementById('focusBody').innerHTML = FOCUS_KPIS.map(p=>{
+    const D=agingDiff(a,b,p);
+    if(!D) return `<tr><td>${LABELS[p]}</td><td colspan="9" class="muted" style="text-align:left;">dati insufficienti</td></tr>`;
+    const sa=D.pAbs<ALPHA, sr=D.pRel!=null && D.pRel<ALPHA;
+    let esito;
+    if(sa && sr) esito = `${Math.abs(D.A.d)>Math.abs(D.B.d) ? shortName(a) : shortName(b)} varia di più (valore e %)`;
+    else if(sa) esito = `diverso in ${UNITS[p]||'valore assoluto'}, uguale in %`;
+    else if(sr) esito = `diverso in %, uguale in valore assoluto`;
+    else esito = `invecchiamento equivalente`;
+    verdicts.push({p, D, sa, sr});
+    return `<tr><td>${LABELS[p]}</td>
+      <td>${fmtU(D.A.d,p)}</td><td>${fmtU(D.B.d,p)}</td>
+      <td style="font-weight:700;">${fmtU(D.dAbs,p)}</td><td class="${sa?'':'muted'}" style="${sa?'font-weight:700;':''}">${fmtP(D.pAbs)} <span class="stars" style="color:${sa?'var(--accent)':'var(--sub)'};">${stars(D.pAbs)}</span></td>
+      <td>${fmtPct(D.A.pc,1)}</td><td>${fmtPct(D.B.pc,1)}</td>
+      <td style="font-weight:700;">${D.dpp!=null?(D.dpp>0?'+':D.dpp<0?'−':'')+fmt(Math.abs(D.dpp),1)+' pp':'—'}</td><td class="${sr?'':'muted'}" style="${sr?'font-weight:700;':''}">${fmtP(D.pRel)} <span class="stars" style="color:${sr?'var(--accent)':'var(--sub)'};">${stars(D.pRel)}</span></td>
+      <td class="l"><span class="verdict ${sa||sr?'yes':'no'}">${esito}</span></td></tr>`;
+  }).join('');
+  const H=verdicts.find(v=>v.p==='Hardness'), R=verdicts.find(v=>v.p==='Resilience');
+  let note = `<b>Come leggere:</b> "Differenza Δ" confronta l'aumento in unità (es. grammi) dei due batch; "Differenza Δ%" confronta l'aumento relativo
+    (pp = punti percentuali; il test è sul rapporto tra le variazioni, scala logaritmica). Test di Welch con gradi di libertà di Satterthwaite; IC al 95%.`;
+  if(H) note += `<br><b>Hardness:</b> ${bName(a)} ${fmtU(H.D.A.d,'Hardness')} (${fmtPct(H.D.A.pc,0)}) contro ${bName(b)} ${fmtU(H.D.B.d,'Hardness')} (${fmtPct(H.D.B.pc,0)}) — ` +
+    (H.sa && !H.sr ? `in grammi la differenza è significativa (p ${fmtP(H.D.pAbs)}), ma in percentuale i due batch invecchiano allo stesso ritmo (p ${fmtP(H.D.pRel)}): la differenza in grammi dipende dalla diversa durezza di partenza.`
+     : H.sa && H.sr ? `differenza significativa sia in grammi (p ${fmtP(H.D.pAbs)}) che in percentuale (p ${fmtP(H.D.pRel)}).`
+     : !H.sa && H.sr ? `differenza significativa solo in percentuale (p ${fmtP(H.D.pRel)}).`
+     : `nessuna differenza significativa nell'invecchiamento.`);
+  if(R && (R.sa || R.sr)) note += `<br><b>Resilience:</b> ${bName(a)} ${fmtPct(R.D.A.pc,0)} contro ${bName(b)} ${fmtPct(R.D.B.pc,0)} — differenza significativa (p ${fmtP(R.sr?R.D.pRel:R.D.pAbs)}).`;
+  if(validN(a,'T6')<8 || validN(b,'T6')<8) note += `<br><b>Attenzione:</b> ${[a,b].filter(id=>validN(id,'T6')<8).map(id=>`${bName(id)} ha solo ${validN(id,'T6')} repliche valide a T6`).join(', ')} — intervalli di confidenza più larghi.`;
+  document.getElementById('focusNote').innerHTML = note;
+}
+
+function renderForest(){
+  const p=document.getElementById('kpiParam').value;
+  const fa=document.getElementById('focusA').value, fb=document.getElementById('focusB').value;
+  document.getElementById('forestTitle').textContent = `Δ% T0 → T6 di tutti i batch — ${LABELS[p]} (${p})`;
+  const K = BATCHES.map(b=>({b, k:agingKpi(b.id,p)}));
+  const vals = K.filter(x=>x.k && x.k.pc!=null).flatMap(x=>[x.k.pclo,x.k.pchi]).concat([0]);
+  const lo=Math.min(...vals), hi=Math.max(...vals), pad=(hi-lo)*0.05||1, mn=lo-pad, mx=hi+pad;
+  const X = v => (100*(v-mn)/(mx-mn)).toFixed(2)+'%';
+  const d=DEC[p];
+  document.getElementById('forestBody').innerHTML = K.map(({b,k},i)=>{
+    const foc = b.id===fa || b.id===fb;
+    if(!k) return `<tr class="${foc?'focus':'dim'}"><td><span class="bcell">${swatch(i)}${b.name}</span></td><td colspan="8" class="muted">dati insufficienti</td></tr>`;
+    return `<tr class="${foc?'focus':'dim'}"><td><span class="bcell">${swatch(i)}${b.name}</span></td>
+      <td>${fmt(k.m0,d)}</td><td>${fmt(k.m6,d)}</td>
+      <td style="font-weight:700;">${fmtU(k.d,p)}</td><td class="muted">[${fmt(k.dlo,DEC_SHORT[p])} ; ${fmt(k.dhi,DEC_SHORT[p])}]</td>
+      <td style="font-weight:700; color:${deltaColor(p,k.pc)};">${fmtPct(k.pc,1)}</td><td class="muted">[${fmtPct(k.pclo,0)} ; ${fmtPct(k.pchi,0)}]</td>
+      <td class="l"><div class="fbox"><div class="zero" style="left:${X(0)};"></div>
+        <div class="ci" style="left:${X(k.pclo)}; width:calc(${X(k.pchi)} - ${X(k.pclo)}); background:${bColor(i)};"></div>
+        <div class="pt" style="left:${X(k.pc)}; background:${bColor(i)};" title="${fmtPct(k.pc,1)}"></div></div></td>
+      <td>${fmtP(k.p)} <span class="stars" style="color:${k.p<ALPHA?'var(--accent)':'var(--sub)'};">${stars(k.p)}</span></td></tr>`;
+  }).join('');
 }
 
 function renderAgingLine(){
@@ -1430,6 +1598,8 @@ function renderAll(){
   readColors();
   renderHeader();
   renderHeroAndProof();
+  renderFocus();
+  renderForest();
   renderAgingLine();
   renderAgingInsight();
   renderAgingSummary();
