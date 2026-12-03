@@ -238,6 +238,16 @@
   .fbox .pt{position:absolute; top:5px; width:12px; height:12px; border-radius:50%; margin-left:-6px; border:2px solid var(--panel);}
   tr.dim td{opacity:.55;}
   tr.focus td:first-child{font-weight:800;}
+  .stab{display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:100px; font-size:10.5px; font-weight:700; font-family:'JetBrains Mono',monospace; white-space:nowrap; vertical-align:middle;}
+  .stab.alta{background:var(--pill-bg); color:var(--pill-fg);}
+  .stab.media{background:var(--track); color:var(--ink);}
+  .stab.bassa{background:var(--warn-bg); color:var(--warn-fg); border:1px solid var(--warn-border);}
+  .invbar{display:flex; align-items:center; gap:8px;}
+  .invbar .t{flex:1; height:8px; background:var(--track); border-radius:4px; overflow:hidden; min-width:90px;}
+  .invbar .f{height:100%; border-radius:4px; background:var(--warn-fg);}
+  .invbar .v{font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; width:44px; text-align:right;}
+  table.dt tr.invalid td{color:var(--sub); background:var(--soft); font-style:italic;}
+  table.dt tr.invalid td:first-child{font-style:normal;}
   table.dt td.flag{background:var(--warn-bg); color:var(--warn-fg); font-weight:700; cursor:help;}
 
   footer{padding:24px 40px 40px; border-top:1px solid var(--line); margin-top:20px; font-size:11.5px; color:var(--sub); font-family:'JetBrains Mono',monospace; max-width:1180px; margin-left:auto; margin-right:auto;}
@@ -329,6 +339,18 @@
         <thead><tr><th class="l">Batch</th><th>T0</th><th>T6</th><th>Δ</th><th>IC 95% Δ</th><th>Δ%</th><th>IC 95% Δ%</th><th class="l" style="min-width:260px;">Δ% con IC 95%</th><th>p</th></tr></thead>
         <tbody id="forestBody"></tbody>
       </table>
+    </div>
+
+    <div class="card table-scroll">
+      <h2 style="margin-bottom:6px;">Stabilità del risultato — prove nulle o non valide</h2>
+      <div class="sub">Una prova nulla o non valida (curva incompleta, anomala o campione mancante) indica un campione che <b style="color:var(--ink)">tollera male la prova</b>:
+        più è alta la quota di prove non valide, meno stabile e affidabile è il risultato medio del batch.</div>
+      <table class="dt">
+        <thead><tr><th class="l">Batch</th><th>Prove T0<br><span class="muted" style="font-weight:400;">valide / totali</span></th><th>Prove T6<br><span class="muted" style="font-weight:400;">valide / totali</span></th>
+          <th>Non valide<br><span class="muted" style="font-weight:400;">T0 + T6</span></th><th class="l" style="min-width:170px;">Quota prove non valide</th><th>Valori da<br>verificare</th><th>CV% Hardness<br><span class="muted" style="font-weight:400;">T0 · T6</span></th><th class="l">Stabilità</th></tr></thead>
+        <tbody id="stabBody"></tbody>
+      </table>
+      <div class="note-box" style="margin-top:16px;" id="stabNote"></div>
     </div>
 
     <div class="section-divider"><div class="n">3</div><div class="t">Andamento T0 → T6</div><div class="line"></div></div>
@@ -572,6 +594,13 @@ const BATCHES = [
 
 // Batch usato come base per i gap% nella scheda "Confronto Batch"
 const DEFAULT_REFERENCE = "B1";
+
+// Soglie dell'indice di stabilità del risultato (% di prove nulle o non valide sul totale)
+const STABILITY_LEVELS = [
+  { max:10,  key:'alta',  label:'Alta',  icon:'✓', text:'risultato stabile' },
+  { max:25,  key:'media', label:'Media', icon:'◐', text:'tolleranza alla prova ridotta' },
+  { max:100, key:'bassa', label:'Bassa', icon:'⚠', text:'poca tolleranza alla prova: risultato poco stabile, da leggere come indicativo' },
+];
 
 // Batch messi a confronto nel focus KPI di invecchiamento
 const FOCUS_BATCHES = ["B1","B5"];
@@ -928,6 +957,24 @@ function agingTest(bid, param){
   const idx=PARAMS.indexOf(param);
   return welch(colVals(rows(bid,'T0'),idx), colVals(rows(bid,'T6'),idx));
 }
+function stability(bid, day){   // day omesso = T0 + T6
+  const days = day ? [day] : DAYS;
+  let tot=0, inv=0; days.forEach(d=>{ tot+=totalN(bid,d); inv+=totalN(bid,d)-validN(bid,d); });
+  if(!tot) return null;
+  const flagged = new Set(FLAGGED.filter(f=>f.batch===bid && days.includes(f.day)).map(f=>f.day+'#'+f.num)).size;
+  const pctInv = 100*inv/tot;
+  return { tot, inv, valid:tot-inv, pctInv, flagged, lvl: STABILITY_LEVELS.find(l=>pctInv<=l.max) };
+}
+function stabBadge(s, short){
+  if(!s) return '';
+  return `<span class="stab ${s.lvl.key}" title="${s.inv} prove nulle/non valide su ${s.tot} (${fmt(s.pctInv,0)}%) — ${s.lvl.text}">${s.lvl.icon} ${short ? s.lvl.label : 'Stabilità '+s.lvl.label.toLowerCase()}</span>`;
+}
+function lowStability(day){ return BATCHES.map(b=>({b, s:stability(b.id,day)})).filter(x=>x.s && x.s.lvl.key!=='alta'); }
+function stabSentence(day){
+  const low = lowStability(day); if(!low.length) return '';
+  return ` <b>Stabilità del risultato:</b> ` + low.map(x=>`${x.b.name} ha ${x.s.inv} prove nulle o non valide su ${x.s.tot} (${fmt(x.s.pctInv,0)}%, stabilità ${x.s.lvl.label.toLowerCase()})`).join('; ') +
+    ` — poca tolleranza alla prova, i valori medi di ${low.length>1?'questi batch':'questo batch'} vanno letti con cautela.`;
+}
 function shortName(id){ return bName(id).replace('Batch ','B'); }
 
 /* ================= CHART MGMT ================= */
@@ -1040,8 +1087,9 @@ function renderHeroAndProof(){
     numEl.innerHTML = `<span class="sign">−</span>${fmt(Math.abs(g),0)}%`;
     txtEl.innerHTML = `Dopo ${PROJECT.t6Days} giorni <b>${softestT6.b.name}</b> resta il più morbido: <b>${fmt(softestT6.v,0)} g</b> contro
       <b>${fmt(hardestT6.v,0)} g</b> di <b>${hardestT6.b.name}</b>${pr && pr.padj<ALPHA ? ` (p<sub>Holm</sub> ${fmtP(pr.padj)})` : ''}.
-      Tutti i batch si induriscono in modo significativo; in percentuale il più stabile è <b>${leastHard.b.name}</b> (${fmtPct(leastHard.v,0)}),
-      in grammi <b>${leastAbs ? leastAbs.b.name : '—'}</b> (+${leastAbs ? fmt(leastAbs.v,0) : '—'} g).`;
+      Tutti i batch si induriscono in modo significativo; il minor aumento in percentuale è di <b>${leastHard.b.name}</b> (${fmtPct(leastHard.v,0)}),
+      in grammi di <b>${leastAbs ? leastAbs.b.name : '—'}</b> (+${leastAbs ? fmt(leastAbs.v,0) : '—'} g).` +
+      (()=>{ const st=stability(softestT6.b.id); return st && st.lvl.key!=='alta' ? ` <span style="color:var(--lime);">⚠ ${softestT6.b.name}: ${st.inv} prove non valide su ${st.tot} — stabilità ${st.lvl.label.toLowerCase()}, risultato indicativo.</span>` : ''; })();
   } else if(hasDay('T0')){
     const soft = best(id=>avg(id,'T0','Hardness'),'min'), hard = best(id=>avg(id,'T0','Hardness'),'max');
     const gap = pct(hard.v, soft.v);
@@ -1069,6 +1117,7 @@ function renderHeroAndProof(){
       <div class="ptag">${c.tag}</div>
       <div class="pnum">${c.item ? swatch(bIndex(c.item.b.id)) : ''}${c.val}${c.unit?`<span class="unit">${c.unit}</span>`:''}</div>
       <div class="pdesc">${c.item ? `<b>${c.item.b.name}</b> — ` : ''}${c.desc}</div>
+      ${c.item ? `<div style="margin-top:10px;">${stabBadge(stability(c.item.b.id))}</div>` : ''}
     </div>`).join('');
 }
 
@@ -1083,7 +1132,7 @@ function renderFocus(){
       return `<div class="fp-row"><span class="k">${LABELS[p]}</span><span class="v" style="color:${deltaColor(p,k&&k.pc)};">${k&&k.pc!=null?fmtPct(k.pc,1):'—'} <span style="font-weight:400; color:var(--sub);">${k?stars(k.p):''}</span></span><span class="ci">${k&&k.pc!=null?`IC [${fmtPct(k.pclo,0)} ; ${fmtPct(k.pchi,0)}]`:''}</span></div>`; }).join('');
     return `<div class="focus-panel"><div class="fp-bar" style="background:${bColor(i)};"></div>
       <div class="fp-name">${swatch(i)}${bName(id)}</div>
-      <div class="fp-n">n = ${validN(id,'T0')} (T0) · ${validN(id,'T6')} (T6) repliche valide</div>
+      <div class="fp-n">n = ${validN(id,'T0')}/${totalN(id,'T0')} (T0) · ${validN(id,'T6')}/${totalN(id,'T6')} (T6) prove valide &nbsp;${stabBadge(stability(id))}</div>
       <div class="fp-big" style="color:${H?deltaColor('Hardness',H.pc):C.ink};">${H&&H.pc!=null?fmtPct(H.pc,0):'—'}</div>
       <div class="fp-big-sub">Δ Hardness T0 → T6 · <b>${H?fmtU(H.d,'Hardness'):'—'}</b> (da ${H?fmt(H.m0,0):'—'} a ${H?fmt(H.m6,0):'—'} g)${H&&H.pc!=null?` · IC 95% [${fmtPct(H.pclo,0)} ; ${fmtPct(H.pchi,0)}]`:''}</div>
       <div class="fp-rows">${rowsHtml}</div></div>`;
@@ -1120,8 +1169,29 @@ function renderFocus(){
      : !H.sa && H.sr ? `differenza significativa solo in percentuale (p ${fmtP(H.D.pRel)}).`
      : `nessuna differenza significativa nell'invecchiamento.`);
   if(R && (R.sa || R.sr)) note += `<br><b>Resilience:</b> ${bName(a)} ${fmtPct(R.D.A.pc,0)} contro ${bName(b)} ${fmtPct(R.D.B.pc,0)} — differenza significativa (p ${fmtP(R.sr?R.D.pRel:R.D.pAbs)}).`;
-  if(validN(a,'T6')<8 || validN(b,'T6')<8) note += `<br><b>Attenzione:</b> ${[a,b].filter(id=>validN(id,'T6')<8).map(id=>`${bName(id)} ha solo ${validN(id,'T6')} repliche valide a T6`).join(', ')} — intervalli di confidenza più larghi.`;
+  [a,b].forEach(id=>{ const st=stability(id); if(st && st.lvl.key!=='alta') note += `<br><b>Stabilità ${st.lvl.label.toLowerCase()} — ${bName(id)}:</b> ${st.inv} prove nulle o non valide su ${st.tot} (${fmt(st.pctInv,0)}%). Il campione tollera poco la prova: i suoi delta sono meno stabili e gli intervalli di confidenza più larghi — risultato da considerare indicativo.`; });
   document.getElementById('focusNote').innerHTML = note;
+}
+
+function renderStability(){
+  const S = BATCHES.map(b=>({b, all:stability(b.id), t0:stability(b.id,'T0'), t6:stability(b.id,'T6')}));
+  const maxP = Math.max(25, ...S.map(x=>x.all?x.all.pctInv:0));
+  document.getElementById('stabBody').innerHTML = S.map((x,i)=>{
+    if(!x.all) return `<tr><td><span class="bcell">${swatch(i)}${x.b.name}</span></td><td colspan="7" class="muted">nessuna prova</td></tr>`;
+    const cv0=stat(x.b.id,'T0','Hardness').cv, cv6=stat(x.b.id,'T6','Hardness').cv;
+    return `<tr><td><span class="bcell">${swatch(i)}${x.b.name}</span></td>
+      <td>${x.t0?`${x.t0.valid} / ${x.t0.tot}`:'—'}</td><td>${x.t6?`${x.t6.valid} / ${x.t6.tot}`:'—'}</td>
+      <td style="font-weight:700;">${x.all.inv}</td>
+      <td class="l"><div class="invbar"><div class="t"><div class="f" style="width:${100*x.all.pctInv/maxP}%;"></div></div><div class="v">${fmt(x.all.pctInv,0)}%</div></div></td>
+      <td>${x.all.flagged}</td>
+      <td class="muted">${fmt(cv0,1)} · ${fmt(cv6,1)}</td>
+      <td class="l">${stabBadge(x.all)}</td></tr>`;
+  }).join('');
+  const low = S.filter(x=>x.all && x.all.lvl.key!=='alta');
+  document.getElementById('stabNote').innerHTML =
+    `<b>Soglie:</b> ${STABILITY_LEVELS.map((l,k)=>`${l.icon} ${l.label} ${k===0?'≤ '+l.max+'%':k===STABILITY_LEVELS.length-1?'> '+STABILITY_LEVELS[k-1].max+'%':'≤ '+l.max+'%'}`).join(' · ')} di prove non valide.
+     Contano come non valide le repliche escluse per curva nulla/anomala e i campioni mancanti; i "valori da verificare" (⚑) restano validi ma sono riportati come segnale aggiuntivo.` +
+    (low.length ? `<br><b>Da attenzionare:</b> ` + low.map(x=>`${x.b.name} — ${x.all.inv} prove non valide su ${x.all.tot} (${fmt(x.all.pctInv,0)}%: T0 ${x.t0.tot-x.t0.valid}/${x.t0.tot}, T6 ${x.t6.tot-x.t6.valid}/${x.t6.tot}), ${x.all.lvl.text}.`).join(' ') : `<br>Tutti i batch hanno una stabilità del risultato alta.`);
 }
 
 function renderForest(){
@@ -1201,12 +1271,13 @@ function renderAgingInsight(){
     `Classifica per indurimento in percentuale (dal migliore al peggiore): ${rank}.` +
     ` In grammi la classifica cambia: ${absList.map((x,k)=>`${k+1}. <b>${x.b.name}</b> +${fmt(x.a,0)} g`).join(' · ')} — una percentuale alta su una base bassa può corrispondere a pochi grammi.`;
   if(c6.sets.length>1) txt += ` A T6 i gruppi statistici di Hardness sono: ${c6.sets.map((S,k)=>`<b>${String.fromCharCode(97+k)}</b> = ${S.map(shortName).join(' · ')}`).join(' &nbsp;|&nbsp; ')}.`;
-  if(list.length>1) txt += ` Tra il batch più stabile (<b>${first.b.name}</b>) e quello che invecchia di più (<b>${last.b.name}</b>) ci sono
+  if(list.length>1) txt += ` Tra il batch con il minor indurimento % (<b>${first.b.name}</b>) e quello che invecchia di più (<b>${last.b.name}</b>) ci sono
     <b>${fmt(last.d-first.d,1)} punti percentuali</b> di differenza.`;
   if(softest) txt += ` In valore assoluto, a T6 il batch più morbido è <b>${softest.b.name}</b> (${fmt(softest.v,0)} g)` +
-    (softest.b.id!==first.b.id ? ` — non coincide con il più stabile: parte da una base più bassa.` : `, che è anche il più stabile.`);
+    (softest.b.id!==first.b.id ? ` — non coincide con quello a minor indurimento %: parte da una base più bassa.` : `, che è anche quello a minor indurimento %.`);
   if(resList.length) txt += ` Sulla <b>Resilience</b>, il batch che conserva meglio il recupero elastico è <b>${resList[0].b.name}</b> (${fmtPct(resList[0].d,1)})` +
     (resList.length>1 ? `, il peggiore <b>${resList[resList.length-1].b.name}</b> (${fmtPct(resList[resList.length-1].d,1)}).` : '.');
+  txt += stabSentence();
   el.innerHTML = txt;
 }
 
@@ -1443,7 +1514,7 @@ function renderCmpHero(day){
 
 function renderSigTable(day){
   document.getElementById('sigTitle').textContent = `Medie e gruppi statistici — ${day}`;
-  document.getElementById('sigTableHead').innerHTML = `<tr><th class="l">Parametro</th>${BATCHES.map((b,i)=>`<th><span class="bcell">${swatch(i)}${b.name}</span></th>`).join('')}<th>F (ANOVA)</th><th>p</th><th>Differenze?</th></tr>`;
+  document.getElementById('sigTableHead').innerHTML = `<tr><th class="l">Parametro<br><span class="muted" style="font-weight:400;">stabilità ${day}</span></th>${BATCHES.map((b,i)=>`<th><span class="bcell">${swatch(i)}${b.name}</span><br>${stabBadge(stability(b.id,day),true)}</th>`).join('')}<th>F (ANOVA)</th><th>p</th><th>Differenze?</th></tr>`;
   document.getElementById('sigTableBody').innerHTML = PARAMS.map(p=>{
     const c=compareBatches(day,p), d=DEC[p], an=c.anova, sig = an && an.p<ALPHA;
     return `<tr><td>${LABELS[p]}<div class="muted" style="font-weight:400; font-size:11px;">${p}${UNITS[p]?' · '+UNITS[p]:''}</div></td>${BATCHES.map(b=>{
@@ -1468,6 +1539,7 @@ function renderCmpInsight(day){
   if(ns.length) html += ` Nessuna differenza significativa per ${ns.map(x=>`<b>${LABELS[x.p]}</b> (p ${fmtP(x.c.anova.p)})`).join(', ')}: su questi aspetti i batch si comportano in modo equivalente.`;
   if(sig.length) html += `<br><br>Gruppi statistici (dalla media più alta alla più bassa; batch nello stesso gruppo non differiscono):<br>` +
     sig.map(x=>`<b>${LABELS[x.p]}</b> — ${groupsTxt(x.c)}`).join('<br>');
+  const ss = stabSentence(day); if(ss) html += '<br><br>' + ss.trim();
   const flaggedDay = FLAGGED.filter(f=>f.day===day);
   if(flaggedDay.some(f=>f.param==='Springiness')) html += `<br><br>Nota: Springiness e Chewiness includono repliche con Springiness &gt; 1 (vedi "Campioni &amp; anomalie") — le loro differenze vanno lette con cautela.`;
   el.innerHTML = html;
@@ -1565,8 +1637,12 @@ function renderSamples(){
     const r = rows(b.id,day), start = firstNum(b.id,day);
     const body = r.length
       ? r.map((x,k)=>{
-          if(x===null) return '';
           const num = start+k, dd=[0,3,3,3,0,0,3];
+          if(x===null){
+            const ex = EXCLUDED.find(e=>e.batch===b.id && e.day===day && e.num===num);
+            return ex ? `<tr class="invalid" title="${ex.reason.replace(/"/g,'&quot;')}"><td>${num}</td><td colspan="7" class="l">⚠ prova non valida — ${ex.reason.split(' — ').pop()}</td></tr>`
+                      : `<tr class="invalid"><td>—</td><td colspan="7" class="l">⚠ prova nulla — campione mancante</td></tr>`;
+          }
           const cells = x.map((v,ci)=>{
             const fl = FLAGGED.find(f=>f.batch===b.id && f.day===day && f.num===num && f.param===PARAMS[ci]);
             return fl ? `<td class="flag" title="${fl.reason.replace(/"/g,'&quot;')}">${fmt(v,dd[ci])} ⚑</td>` : `<td>${fmt(v,dd[ci])}</td>`;
@@ -1576,7 +1652,7 @@ function renderSamples(){
       : `<tr><td colspan="8" style="text-align:center; color:var(--sub); font-weight:400; padding:18px;">Nessuna replica inserita</td></tr>`;
     const card = document.createElement('div');
     card.className = 'card table-scroll';
-    card.innerHTML = `<h2>${swatch(i)}${b.name} · ${day} <span class="n">— repliche valide (n=${validN(b.id,day)} su ${totalN(b.id,day)})</span></h2>
+    card.innerHTML = `<h2>${swatch(i)}${b.name} · ${day} <span class="n">— prove valide n=${validN(b.id,day)} su ${totalN(b.id,day)}</span> ${stabBadge(stability(b.id,day))}</h2>
       ${b.desc?`<div class="sub" style="margin-bottom:10px;">${b.desc}</div>`:''}
       <table class="dt"><thead><tr><th class="l">#</th><th>Hardness (g)</th><th>Adhes. (g·s)</th><th>Spring.</th><th>Cohes.</th><th>Gumm. (g)</th><th>Chew. (g)</th><th>Resil.</th></tr></thead><tbody>${body}</tbody></table>`;
     grid.appendChild(card);
@@ -1600,6 +1676,7 @@ function renderAll(){
   renderHeroAndProof();
   renderFocus();
   renderForest();
+  renderStability();
   renderAgingLine();
   renderAgingInsight();
   renderAgingSummary();
